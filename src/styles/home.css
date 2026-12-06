@@ -1,0 +1,44 @@
+/* The world opens up: the proposition, after the carousel. */
+.proposition__grid { display: grid; gap: var(--space-4); }
+@media (min-width: 900px) { .proposition__grid { grid-template-columns: 1.2fr 1fr; align-items: center; } }
+.proposition h2 { max-width: 16ch; }
+.proposition .lede { margin-top: var(--space-3); }
+.claims { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--space-3); }
+.claims li { border-top: 1px solid var(--rule); padding-top: var(--space-2); max-width: 34ch; color: var(--ink-2); }
+.claims strong { display: block; font-family: var(--font-display); font-weight: 420; font-size: var(--step-1); color: var(--ink); margin-bottom: 0.35rem; font-variation-settings: 'opsz' 24; }
+
+/* Follow your curiosity */
+.interests { display: grid; gap: var(--space-3); grid-template-columns: 1fr; }
+@media (min-width: 700px) { .interests { grid-template-columns: repeat(3, 1fr); } }
+.interest { border-top: 1px solid var(--rule); padding-top: var(--space-2); }
+.interest h3 { font-size: var(--step-2); }
+.interest ul { list-style: none; padding: 0; margin: var(--space-2) 0 0; display: grid; gap: 0.4rem; }
+.interest li a { text-decoration: none; display: flex; justify-content: space-between; gap: 1rem; padding: 0.35rem 0; border-bottom: 1px solid var(--rule-soft); }
+.interest li a:hover { border-bottom-color: var(--ink); }
+.interest li .where { color: var(--ink-3); font-size: var(--step--1); white-space: nowrap; }
+
+/* Make it yours */
+.make { display: grid; gap: var(--space-4); grid-template-columns: 1fr; align-items: center; }
+@media (min-width: 900px) { .make { grid-template-columns: 1fr 1fr; } }
+.activity-card { border: 1px solid var(--rule); padding: var(--space-3); display: grid; gap: var(--space-2); background: var(--paper); }
+.activity-card__thumb { aspect-ratio: 3 / 2; overflow: hidden; background: var(--paper-2); }
+.activity-card__thumb img { width: 100%; height: 100%; object-fit: cover; }
+.activity-card__meta { display: flex; justify-content: space-between; gap: 1rem; align-items: baseline; }
+.activity-card__price { font-variant-numeric: tabular-nums; color: var(--ink-2); }
+.activity-card__note { color: var(--ink-3); font-size: var(--step--1); }
+
+/* The human part */
+.steps { list-style: none; padding: 0; margin: var(--space-4) 0 0; display: grid; gap: var(--space-3); counter-reset: step; }
+@media (min-width: 700px) { .steps { grid-template-columns: repeat(4, 1fr); } }
+.steps li { border-top: 1px solid var(--rule); padding-top: var(--space-2); counter-increment: step; }
+.steps li::before { content: counter(step, decimal-leading-zero); display: block; font-family: var(--font-display); font-size: var(--step-2); color: var(--ink-3); margin-bottom: 0.4rem; }
+.steps strong { display: block; font-family: var(--font-display); font-weight: 420; font-size: var(--step-1); margin-bottom: 0.35rem; font-variation-settings: 'opsz' 24; }
+.steps p { color: var(--ink-2); }
+
+/* Closing invitation */
+.closing { background: var(--ink); color: var(--paper); padding-block: var(--space-6); }
+.closing .lede { color: color-mix(in srgb, var(--paper) 78%, transparent); }
+.closing .btn { background: var(--paper); color: var(--ink); border-color: var(--paper); }
+.closing .btn:hover { background: var(--paper-2); }
+.closing .btn--ghost { background: transparent; color: var(--paper); }
+.closing .btn--ghost:hover { background: rgb(255 255 255 / 0.08); }

@@ -1,0 +1,39 @@
+---
+import { BRAND } from '../config/brand';
+const path = Astro.url.pathname;
+const items = [
+  { href: '/destinations', label: 'Destinations' },
+  { href: '/experiences', label: 'Experiences' },
+  { href: '/how-it-works', label: 'How it works' },
+];
+const current = (href: string) => (path === href || path.startsWith(href + '/') ? 'page' : undefined);
+---
+<header class="site-header" transition:persist="site-header">
+  <div class="wrap site-header__inner">
+    <a class="brand" href="/" aria-label={`${BRAND.name} home`}>{BRAND.name}</a>
+    <nav class="nav" aria-label="Primary">
+      {items.map((i) => <a href={i.href} aria-current={current(i.href)}>{i.label}</a>)}
+      <details class="menu" data-menu>
+        <summary aria-label="Open menu">Menu</summary>
+        <div class="menu__panel">
+          {items.map((i) => <a href={i.href} aria-current={current(i.href)}>{i.label}</a>)}
+        </div>
+      </details>
+      <a class="trip-link" href="/my-trip" aria-current={current('/my-trip')} data-trip-link>
+        <span class="nav__text">My Trip</span>
+        <span class="trip-link__count" data-trip-count data-empty="true" aria-label="activities selected">0</span>
+      </a>
+    </nav>
+  </div>
+  <script>
+    // Close the mobile menu after navigating and when tapping elsewhere.
+    document.addEventListener('astro:page-load', () => {
+      document.querySelectorAll<HTMLDetailsElement>('[data-menu]').forEach((m) => (m.open = false));
+    });
+    document.addEventListener('click', (e) => {
+      document.querySelectorAll<HTMLDetailsElement>('[data-menu][open]').forEach((m) => {
+        if (!m.contains(e.target as Node)) m.open = false;
+      });
+    });
+  </script>
+</header>

@@ -1,0 +1,87 @@
+---
+import Base from '../../layouts/Base.astro';
+import WindowImage from '../../components/WindowImage.astro';
+import { listDestinations, activityCounts } from '../../lib/catalogue';
+import { photoFor } from '../../lib/images';
+
+const destinations = await listDestinations();
+const counts = await activityCounts();
+const regions = [...new Set(destinations.map((d) => d.country))].length;
+---
+<Base title="All destinations" description="Browse every destination in the catalogue and the activities listed for each.">
+  <section class="section" aria-labelledby="dest-title">
+    <div class="wrap">
+      <p class="eyebrow">Destinations</p>
+      <h1 id="dest-title">{destinations.length} places, {regions} countries.</h1>
+      <p class="lede" style="margin-top:var(--space-2)">Search by name, country or interest. Each one opens onto the activities our catalogue lists there.</p>
+
+      <form class="search" role="search" onsubmit="return false">
+        <label class="label" for="dest-search">Search destinations</label>
+        <input id="dest-search" type="search" placeholder="Try “beach”, “Japan” or “castles”" autocomplete="off" data-dest-search />
+        <p class="search__count" aria-live="polite" data-dest-count>{destinations.length} shown</p>
+      </form>
+
+      <ul class="dest-list" data-dest-list>
+        {destinations.map((d) => {
+          const photo = photoFor(d.slug);
+          const haystack = [d.name, d.country, d.tag, ...(d.categories ?? []), ...(d.highlights ?? [])].filter(Boolean).join(' ').toLowerCase();
+          return (
+            <li class="dest-item" data-dest-item data-haystack={haystack}>
+              <a class="window dest-item__link" href={`/destinations/${d.slug}`}>
+                <div class="window__frame">
+                  {photo ? (
+                    <WindowImage photo={photo} variant="landscape" sizes="(min-width: 700px) 30vw, 100vw" class="dest-item__pic" />
+                  ) : (
+                    <div class="dest-item__plain window__pic"><span class="label">{d.tag ?? d.country}</span></div>
+                  )}
+                </div>
+                <span class="window__label">
+                  <span><span class="window__place">{d.name}</span><span class="window__country">{d.country}</span></span>
+                  <span class="label">{counts.get(d.slug) ?? 0} activities</span>
+                </span>
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+      <p class="prose" data-dest-none hidden>Nothing matches that. Try a country, or an interest like “beach” or “culture”.</p>
+    </div>
+  </section>
+
+  <script>
+    function setup() {
+      const input = document.querySelector<HTMLInputElement>('[data-dest-search]');
+      if (!input) return;
+      const items = [...document.querySelectorAll<HTMLElement>('[data-dest-item]')];
+      const count = document.querySelector<HTMLElement>('[data-dest-count]')!;
+      const none = document.querySelector<HTMLElement>('[data-dest-none]')!;
+      const apply = () => {
+        const q = input.value.trim().toLowerCase();
+        let shown = 0;
+        for (const it of items) {
+          const hit = !q || (it.dataset.haystack ?? '').includes(q);
+          it.hidden = !hit;
+          if (hit) shown++;
+        }
+        count.textContent = `${shown} shown`;
+        none.hidden = shown > 0;
+      };
+      input.addEventListener('input', apply);
+      const params = new URLSearchParams(location.search);
+      if (params.get('q')) { input.value = params.get('q')!; apply(); }
+    }
+    document.addEventListener('astro:page-load', setup);
+  </script>
+</Base>
+
+<style>
+  .search { margin-top: var(--space-4); display: grid; gap: 0.5rem; max-width: 36rem; }
+  .search input { font: inherit; padding: 0.8rem 1rem; border: 1px solid var(--rule); background: var(--paper); border-radius: 0; }
+  .search input:focus { outline: 2px solid var(--ink); outline-offset: 2px; border-color: var(--ink); }
+  .search__count { color: var(--ink-3); font-size: var(--step--1); }
+  .dest-list { list-style: none; padding: 0; margin: var(--space-4) 0 0; display: grid; gap: var(--space-3); grid-template-columns: 1fr; }
+  @media (min-width: 600px) { .dest-list { grid-template-columns: 1fr 1fr; } }
+  @media (min-width: 1000px) { .dest-list { grid-template-columns: 1fr 1fr 1fr; } }
+  :global(.dest-item__pic) { aspect-ratio: 3 / 2; }
+  .dest-item__plain { aspect-ratio: 3 / 2; display: grid; place-items: center; background: var(--paper-2); }
+</style>

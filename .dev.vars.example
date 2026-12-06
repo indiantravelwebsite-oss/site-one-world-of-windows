@@ -1,0 +1,2 @@
+# Copy to .dev.vars for local development. Use a read-only role on a development branch, never production.
+DATABASE_URL=postgresql://user:password@host/neondb?sslmode=require

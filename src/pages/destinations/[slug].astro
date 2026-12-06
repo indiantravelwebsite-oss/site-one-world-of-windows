@@ -1,0 +1,117 @@
+---
+import Base from '../../layouts/Base.astro';
+import WindowImage from '../../components/WindowImage.astro';
+import { getDestination, listActivities, formatPrice } from '../../lib/catalogue';
+import { photoFor } from '../../lib/images';
+
+const { slug } = Astro.params;
+const destination = slug ? await getDestination(slug) : null;
+if (!destination) return new Response(null, { status: 404 });
+const activities = await listActivities(destination.slug, 48);
+const photo = photoFor(destination.slug);
+const facts = [
+  ['Best time', destination.best_time],
+  ['Currency', destination.currency],
+  ['Language', destination.language],
+].filter(([, v]) => v) as [string, string][];
+---
+<Base title={`${destination.name}, ${destination.country}`} description={destination.tagline ?? destination.tag ?? undefined}>
+  <article>
+    <header class="dest-hero">
+      <div class="wrap">
+        <p class="eyebrow"><a href="/destinations">Destinations</a> · {destination.country}</p>
+        <h1>{destination.name}</h1>
+        {(destination.tagline || destination.tag) && <p class="lede">{destination.tagline ?? destination.tag}</p>}
+      </div>
+      {photo ? (
+        <div class="wrap dest-hero__window">
+          <div class="window__frame">
+            {/* Landscape files with a cover crop at every size, as on the homepage wall, so the opening
+                transition changes only the crop's proportions and lands on identical pixels. */}
+            <WindowImage photo={photo} variant="landscape" sizes="(min-width: 900px) 88rem, 170vw" priority hero class="dest-hero__pic" />
+          </div>
+          <p class="window__label"><span class="label">{photo.place} · {photo.light}</span><span class="label">Photograph by {photo.creator}</span></p>
+        </div>
+      ) : (
+        <div class="wrap dest-hero__plain" aria-hidden="true"><span class="label">{destination.name}</span></div>
+      )}
+    </header>
+
+    <section class="section dest-body">
+      <div class="wrap dest-grid">
+        <div>
+          {destination.description && <p class="prose">{destination.description}</p>}
+          {destination.highlights?.length > 0 && (
+            <>
+              <p class="label label--rule" style="margin-top:var(--space-4)">Highlights</p>
+              <ul class="highlights">{destination.highlights.map((h) => <li>{h}</li>)}</ul>
+            </>
+          )}
+        </div>
+        <dl class="facts">
+          {facts.map(([k, v]) => (<div><dt class="label">{k}</dt><dd>{v}</dd></div>))}
+          <div><dt class="label">Activities in catalogue</dt><dd>{activities.length}</dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <section class="section" id="activities" aria-labelledby="activities-title" style="padding-top:0">
+      <div class="wrap">
+        <div class="section__head">
+          <div>
+            <p class="eyebrow">Things to do</p>
+            <h2 id="activities-title">Add what you would do in {destination.name}.</h2>
+          </div>
+        </div>
+        {activities.length === 0 ? (
+          <p class="prose">The catalogue has no activities listed for {destination.name} yet. Send an enquiry from My Trip and a planner will suggest some.</p>
+        ) : (
+          <ul class="activity-list">
+            {activities.map((a) => (
+              <li class="activity-card" data-activity-card>
+                <div class="activity-card__thumb">
+                  <img src={a.image_url} alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" width="600" height="400" data-activity-thumb />
+                </div>
+                <h3 style="font-size:var(--step-1)">{a.name}</h3>
+                <p class="activity-card__desc">{a.description.length > 180 ? a.description.slice(0, 177).trimEnd() + '…' : a.description}</p>
+                <div class="activity-card__meta">
+                  <span class="activity-card__price">From {formatPrice(a.price, a.currency)}</span>
+                  <button class="btn btn--ghost" type="button" data-add-activity={a.id} data-activity-slug={destination.slug} data-activity-name={a.name} aria-pressed="false">
+                    <span data-add-label>Add to My Trip</span>
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+        <p class="activity-card__note" style="margin-top:var(--space-3)">Activity photos and starting prices come from the catalogue. The price you pay is the one agreed with your planner.</p>
+      </div>
+    </section>
+  </article>
+
+  <script>
+    import '../../scripts/add-to-trip';
+  </script>
+</Base>
+
+<style>
+  .dest-hero { padding-top: var(--space-4); }
+  .dest-hero h1 { margin-top: var(--space-2); }
+  .dest-hero .lede { margin-top: var(--space-2); }
+  .dest-hero__window { margin-top: var(--space-4); }
+  :global(.dest-hero__pic) { aspect-ratio: 4 / 5; }
+  @media (min-width: 900px) { :global(.dest-hero__pic) { aspect-ratio: 21 / 9; } }
+  .dest-hero__plain { margin-top: var(--space-4); border: 1px solid var(--rule); aspect-ratio: 21 / 9; max-height: 40vh; display: grid; place-items: center; background: var(--paper-2); }
+  .dest-grid { display: grid; gap: var(--space-4); grid-template-columns: 1fr; }
+  @media (min-width: 900px) { .dest-grid { grid-template-columns: 2fr 1fr; } }
+  .highlights { list-style: none; padding: 0; margin: var(--space-2) 0 0; display: grid; gap: 0.4rem; color: var(--ink-2); }
+  .highlights li { padding-left: 1.1rem; position: relative; }
+  .highlights li::before { content: ''; position: absolute; left: 0; top: 0.7em; width: 0.5rem; height: 1px; background: var(--ink); }
+  .facts { margin: 0; display: grid; gap: var(--space-2); align-content: start; }
+  .facts div { border-top: 1px solid var(--rule); padding-top: 0.5rem; }
+  .facts dd { margin: 0.2rem 0 0; }
+  .activity-list { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--space-3); grid-template-columns: 1fr; }
+  @media (min-width: 600px) { .activity-list { grid-template-columns: 1fr 1fr; } }
+  @media (min-width: 1000px) { .activity-list { grid-template-columns: 1fr 1fr 1fr; } }
+  .activity-card__desc { color: var(--ink-2); font-size: var(--step--1); }
+</style>

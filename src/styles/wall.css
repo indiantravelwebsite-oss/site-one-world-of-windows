@@ -1,0 +1,211 @@
+/*
+ * Destination wall and carousel.
+ * The wall state is pure CSS: each item's reference rectangle (--dx/--dy/--dw/--dh on a 1440 x 836
+ * stage, --mx/--my/--mw/--mh on 390 x 780 for phones) is scaled with container units. The script
+ * measures these rectangles, then takes over positioning with transforms for the gathered carousel.
+ */
+.wall { position: relative; }
+.wall__stage {
+  --ref-w: 1440;
+  --ref-h: 836;
+  --u: min(100cqw / 1440, 100cqh / 836);
+  position: relative;
+  height: calc(100svh - var(--header-h));
+  min-height: 30rem;
+  overflow: clip;
+  container-type: size;
+  background: var(--paper);
+}
+
+/* Hero copy: centred, no panel. */
+.wall__copy {
+  position: absolute; left: 50%; top: 50%; z-index: 3;
+  /* Scales with the wall so the clearing reserved for it (DESKTOP_COPY) always holds it. */
+  width: min(34rem, calc(500 * min(100cqw / 1440, 100cqh / 836)), 86cqw);
+  transform: translate(-50%, -50%);
+  text-align: center;
+}
+.wall__copy h1 {
+  font-style: italic;
+  font-weight: 340;
+  font-size: clamp(2.5rem, calc(76 * min(100cqw / 1440, 100cqh / 836)), 6.4rem);
+  line-height: 1.02;
+  letter-spacing: -0.015em;
+  font-variation-settings: 'opsz' 144, 'SOFT' 50;
+}
+.wall__copy p {
+  margin: 1.25rem auto 0;
+  max-width: 34ch;
+  color: var(--ink-3);
+  font-family: var(--font-display);
+  font-variation-settings: 'opsz' 14;
+  font-size: clamp(0.95rem, calc(17 * min(100cqw / 1440, 100cqh / 836)), 1.1rem);
+  line-height: 1.5;
+}
+.wall__cta {
+  display: inline-flex; gap: 0.45rem; align-items: baseline;
+  margin-top: 1.1rem;
+  color: var(--ink-2);
+  font-size: 0.8rem; letter-spacing: 0.08em;
+  text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: 0.45em; text-decoration-thickness: 1px;
+  transition: text-decoration-color var(--dur) var(--ease-out), color var(--dur) var(--ease-out);
+}
+.wall__cta:hover { color: var(--ink); text-decoration-color: var(--ink); }
+.wall__cta span { transition: transform var(--dur) var(--ease-out); }
+.wall__cta:hover span { transform: translateX(3px); }
+
+/* Carousel heading and controls: hidden on the wall, revealed as the windows settle. */
+.wall__head {
+  position: absolute; z-index: 3; top: 0; left: 0; right: 0;
+  display: flex; align-items: end; justify-content: space-between; gap: var(--space-2);
+  padding: clamp(1.25rem, 4.5cqh, 2.75rem) var(--gutter) 0;
+  visibility: hidden; opacity: 0;
+}
+.wall__head h2 { font-size: clamp(1.8rem, calc(52 * min(100cqw / 1440, 100cqh / 836)), 3.4rem); margin-top: 0.35rem; }
+.wall__controls { display: flex; align-items: center; gap: 0.6rem; }
+.wall__hint { color: var(--ink-3); font-size: var(--step--1); margin-right: 0.6rem; }
+.wall__btn {
+  display: inline-grid; place-items: center; width: 2.9rem; height: 2.9rem;
+  border: 1px solid var(--ink); border-radius: 999px; background: transparent; cursor: pointer;
+  transition: background var(--dur) var(--ease-out), color var(--dur) var(--ease-out), opacity var(--dur);
+}
+.wall__btn:hover:not(:disabled) { background: var(--ink); color: var(--paper); }
+.wall__btn:disabled { opacity: 0.3; cursor: default; }
+.wall__all { margin-left: 0.6rem; font-size: var(--step--1); letter-spacing: 0.04em; }
+
+/* Windows */
+.wall__viewport { position: absolute; inset: 0; z-index: 1; }
+.wall__track { position: absolute; inset: 0; margin: 0; padding: 0; list-style: none; will-change: transform; }
+.wall__item {
+  position: absolute;
+  left: calc(var(--dx) * 100cqw / 1440);
+  top: calc(var(--dy) * 100cqh / 836);
+  width: calc(var(--dw) * var(--u));
+  height: calc(var(--dh) * var(--u));
+  contain: layout style;
+}
+.wall__win { display: block; width: 100%; height: 100%; color: inherit; text-decoration: none; -webkit-user-drag: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+.wall__pic {
+  position: relative; display: block; width: 100%; height: 100%; overflow: hidden;
+  background: var(--paper-2) center / cover no-repeat;
+}
+.wall__pic picture, .wall__pic img { display: block; width: 100%; height: 100%; }
+.wall__pic img { object-fit: cover; -webkit-user-drag: none; }
+.wall__pic::after { content: ''; position: absolute; inset: 0; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.06); pointer-events: none; }
+.wall__plain {
+  display: grid; place-items: center; width: 100%; height: 100%; padding: 0.5rem; text-align: center;
+  font-family: var(--font-display); font-variation-settings: 'opsz' 24; color: var(--ink-2);
+  border: 1px solid var(--rule);
+}
+.wall__win:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+.wall__win:hover .wall__pic::after { box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.18); }
+
+.wall__label {
+  position: absolute; left: 0; right: 0; top: 100%;
+  display: flex; flex-direction: column; gap: 0.1rem;
+  padding-top: 0.6rem;
+  opacity: 0;
+}
+.wall__name { font-family: var(--font-display); font-variation-settings: 'opsz' 24; font-size: var(--step-1); line-height: 1.1; }
+.wall__place { font-size: var(--step--1); color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/*
+ * Hover and keyboard focus at rest on the wall: a small caption in the paper beside the window,
+ * placed by the script (--cap-x/--cap-y, data-cap) where it stays on screen and clear of other
+ * windows and the hero copy. The photograph answers with a slight drift inside its crop and a
+ * finer edge. In the carousel the names are already visible, so only the photograph responds.
+ */
+.wall__cap {
+  position: absolute; left: var(--cap-x, 0); top: var(--cap-y, 100%);
+  display: flex; flex-direction: column; gap: 0.15rem;
+  white-space: nowrap; pointer-events: none;
+  opacity: 0; visibility: hidden;
+  transform: translateY(3px);
+  transition: opacity 180ms var(--ease-out), transform 260ms var(--ease-out), visibility 0s linear 180ms;
+}
+.wall__cap[data-cap='left'] { align-items: flex-end; text-align: right; }
+.wall__cap[data-compact] .wall__cap-meta { display: none; }
+.wall__cap[data-cap='inside'] { background: var(--paper); padding: 0.25rem 0.5rem 0.2rem; }
+.wall__cap[data-cap='inside'] .wall__cap-name { font-size: 0.98rem; }
+.wall__cap-name { font-family: var(--font-display); font-variation-settings: 'opsz' 24; font-size: 1.12rem; line-height: 1.05; color: var(--ink); }
+.wall__cap-meta { font-family: var(--font-display); font-variant-caps: all-small-caps; letter-spacing: 0.1em; font-size: 0.8rem; color: var(--ink-3); }
+.wall.is-rest .wall__win:focus-visible .wall__cap {
+  opacity: 1; visibility: visible; transform: none;
+  transition: opacity 180ms var(--ease-out), transform 260ms var(--ease-out), visibility 0s;
+}
+.wall__pic img { transition: transform 700ms var(--ease-out); }
+.wall__pic::after { transition: box-shadow 240ms var(--ease-out); }
+@media (hover: hover) and (pointer: fine) {
+  .wall.is-rest .wall__win:hover .wall__cap {
+    opacity: 1; visibility: visible; transform: none;
+    transition: opacity 180ms var(--ease-out), transform 260ms var(--ease-out), visibility 0s;
+  }
+  .wall__win:hover .wall__pic img { transform: scale(1.035); }
+  .wall__win:hover .wall__pic::after { box-shadow: inset 0 0 0 1px rgb(20 25 30 / 0.28); }
+}
+.wall__win:focus-visible .wall__pic img { transform: scale(1.035); }
+/* The selected window leaves as a separate overlay; its place stays empty while it travels. */
+.wall__item.is-away .wall__pic { visibility: hidden; }
+
+/* The closing tile of the carousel: every destination without a window, as plain links. */
+.wall__more {
+  position: absolute; left: 0; top: 0;
+  visibility: hidden; opacity: 0;
+  border-top: 1px solid var(--rule);
+  padding-top: 0.9rem;
+  display: flex; flex-direction: column;
+}
+.wall__more ul {
+  list-style: none; margin: 0.8rem 0 0; padding: 0;
+  columns: 2; column-gap: 1.5rem;
+  font-size: var(--step--1); line-height: 1.9;
+}
+.wall__more li a { text-decoration: none; }
+.wall__more li a:hover { text-decoration: underline; }
+.wall__more .wall__cta { margin-top: auto; }
+
+/* Portrait tablets: fourteen windows on a 768 x 960 stage. */
+@media (min-width: 600px) and (max-aspect-ratio: 4/5) {
+  .wall__stage { --u: min(100cqw / 768, 100cqh / 960); }
+  .wall__item {
+    left: calc(var(--tx, 0) * 100cqw / 768);
+    top: calc(var(--ty, 0) * 100cqh / 960);
+    width: calc(var(--tw, 0) * var(--u));
+    height: calc(var(--th, 0) * var(--u));
+  }
+  .wall__item[data-tablet='false'] { visibility: hidden; }
+  .wall__copy { width: min(28rem, 62cqw); }
+  .wall__copy h1 { font-size: clamp(2.8rem, calc(64 * min(100cqw / 768, 100cqh / 960)), 5rem); }
+  .wall__copy p { font-size: clamp(0.95rem, calc(17 * min(100cqw / 768, 100cqh / 960)), 1.15rem); }
+}
+
+/* Phones: ten windows on a 390 x 780 stage. */
+@media (max-width: 599px) {
+  .wall__stage { --u: min(100cqw / 390, 100cqh / 780); }
+  .wall__item {
+    left: calc(var(--mx, 0) * 100cqw / 390);
+    top: calc(var(--my, 0) * 100cqh / 780);
+    width: calc(var(--mw, 0) * var(--u));
+    height: calc(var(--mh, 0) * var(--u));
+  }
+  .wall__item[data-mobile='false'] { visibility: hidden; }
+  .wall__copy { width: min(22rem, 88cqw); }
+  .wall__copy h1 { font-size: clamp(2.3rem, calc(44 * min(100cqw / 390, 100cqh / 780)), 3.6rem); }
+  .wall__copy p { font-size: 0.92rem; }
+  .wall__hint, .wall__all { display: none; }
+  .wall__btn { width: 2.6rem; height: 2.6rem; }
+  .wall__name { font-size: var(--step-0); }
+  .wall__more ul { column-gap: 1rem; font-size: 0.86rem; line-height: 1.75; }
+}
+
+@media (min-width: 600px) and (max-aspect-ratio: 4/5) {
+  .wall__hint { display: none; }
+}
+
+/* Once the script has measured the wall it positions items by transform. */
+.wall.is-live .wall__item, .wall.is-live .wall__more { left: 0; top: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .wall__btn, .wall__cta span, .wall__cap, .wall__pic img { transition: none; }
+  .wall__win:hover .wall__pic img, .wall__win:focus-visible .wall__pic img { transform: none; }
+}

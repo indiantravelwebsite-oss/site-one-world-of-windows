@@ -1,0 +1,46 @@
+---
+import Base from '../layouts/Base.astro';
+import { listDestinations } from '../lib/catalogue';
+
+const destinations = await listDestinations();
+const byCategory = new Map<string, typeof destinations>();
+for (const d of destinations) {
+  for (const c of d.categories ?? []) {
+    const key = c.trim();
+    if (!key) continue;
+    if (!byCategory.has(key)) byCategory.set(key, []);
+    byCategory.get(key)!.push(d);
+  }
+}
+const categories = [...byCategory.entries()].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
+---
+<Base title="Experiences" description="Interests from the catalogue, and the destinations where you can follow them.">
+  <section class="section">
+    <div class="wrap">
+      <p class="eyebrow">Experiences</p>
+      <h1>Start from the interest, not the map.</h1>
+      <p class="lede" style="margin-top:var(--space-2)">These are the interests the catalogue tags its destinations with. Each leads to the real activities listed there.</p>
+      <div class="cats">
+        {categories.map(([name, ds]) => (
+          <section class="cat" aria-labelledby={`cat-${name.replace(/\W+/g, '-').toLowerCase()}`}>
+            <h2 id={`cat-${name.replace(/\W+/g, '-').toLowerCase()}`} style="font-size:var(--step-2)">{name} <span class="label">{ds.length}</span></h2>
+            <ul>
+              {ds.map((d) => (<li><a href={`/destinations/${d.slug}#activities`}>{d.name}<span class="where">{d.country}</span></a></li>))}
+            </ul>
+          </section>
+        ))}
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .cats { margin-top: var(--space-5); display: grid; gap: var(--space-4); grid-template-columns: 1fr; }
+  @media (min-width: 700px) { .cats { grid-template-columns: 1fr 1fr; } }
+  @media (min-width: 1100px) { .cats { grid-template-columns: 1fr 1fr 1fr; } }
+  .cat { border-top: 1px solid var(--rule); padding-top: var(--space-2); }
+  .cat ul { list-style: none; padding: 0; margin: var(--space-2) 0 0; display: grid; gap: 0.3rem; }
+  .cat li a { text-decoration: none; display: flex; justify-content: space-between; gap: 1rem; padding: 0.3rem 0; border-bottom: 1px solid var(--rule-soft); }
+  .cat li a:hover { border-bottom-color: var(--ink); }
+  .where { color: var(--ink-3); font-size: var(--step--1); }
+</style>

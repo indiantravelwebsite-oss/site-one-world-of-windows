@@ -1,0 +1,63 @@
+---
+/**
+ * A photograph inside a window. Portrait crop below 900px, landscape above.
+ * On a destination page the hero is marked with data-hero-pic: src/scripts/window-open.ts lands the
+ * opening-window transition on it.
+ */
+import { type Photo, sourceSet, fallbackSrc, placeholder, objectPosition } from '../lib/images';
+
+interface Props {
+  photo: Photo;
+  /** The `sizes` attribute for the landscape sources. */
+  sizes: string;
+  /** The `sizes` attribute for the portrait sources (phones). */
+  sizesPortrait?: string;
+  /** Force one orientation at every width. */
+  variant?: 'auto' | 'landscape' | 'portrait';
+  priority?: boolean;
+  transitionName?: string;
+  /** Marks the destination hero, the landing place of the opening-window transition. */
+  hero?: boolean;
+  class?: string;
+}
+
+const { photo, sizes, sizesPortrait = '100vw', variant = 'auto', priority = false, transitionName, hero = false, class: className } = Astro.props;
+const portraitMedia = variant === 'auto' ? '(max-width: 899px)' : undefined;
+const showPortrait = variant !== 'landscape';
+const showLandscape = variant !== 'portrait';
+const fallbackVariant = variant === 'portrait' ? 'portrait' : 'landscape';
+const style = `object-position:${objectPosition(photo)}`;
+---
+<div class:list={['window__pic', className]} style={`background-image:url(${placeholder(photo)})`} data-hero-pic={hero ? photo.slug : undefined}>
+  <picture transition:name={transitionName}>
+    {showPortrait && portraitMedia && (
+      <>
+        <source media={portraitMedia} type="image/avif" srcset={sourceSet(photo, 'portrait', 'avif')} sizes={sizesPortrait} />
+        <source media={portraitMedia} type="image/webp" srcset={sourceSet(photo, 'portrait', 'webp')} sizes={sizesPortrait} />
+        <source media={portraitMedia} srcset={sourceSet(photo, 'portrait', 'jpg')} sizes={sizesPortrait} />
+      </>
+    )}
+    {showPortrait && !portraitMedia && (
+      <>
+        <source type="image/avif" srcset={sourceSet(photo, 'portrait', 'avif')} sizes={sizesPortrait} />
+        <source type="image/webp" srcset={sourceSet(photo, 'portrait', 'webp')} sizes={sizesPortrait} />
+      </>
+    )}
+    {showLandscape && (
+      <>
+        <source type="image/avif" srcset={sourceSet(photo, 'landscape', 'avif')} sizes={sizes} />
+        <source type="image/webp" srcset={sourceSet(photo, 'landscape', 'webp')} sizes={sizes} />
+      </>
+    )}
+    <img
+      src={fallbackSrc(photo, fallbackVariant)}
+      srcset={sourceSet(photo, fallbackVariant, 'jpg')}
+      sizes={fallbackVariant === 'portrait' ? sizesPortrait : sizes}
+      alt={photo.alt}
+      style={style}
+      loading={priority ? 'eager' : 'lazy'}
+      fetchpriority={priority ? 'high' : 'auto'}
+      decoding={priority ? 'sync' : 'async'}
+    />
+  </picture>
+</div>

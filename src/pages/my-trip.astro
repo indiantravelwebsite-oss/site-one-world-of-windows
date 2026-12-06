@@ -1,0 +1,120 @@
+---
+import Base from '../layouts/Base.astro';
+---
+<Base title="My Trip" description="The activities you have chosen, and the enquiry that sends them to a planner.">
+  <section class="section">
+    <div class="wrap trip">
+      <div>
+        <p class="eyebrow">My Trip</p>
+        <h1>Your selection.</h1>
+        <p class="lede" style="margin-top:var(--space-2)">Kept on this device. Remove anything you have changed your mind about, then send the rest as an enquiry.</p>
+
+        <div data-trip-empty-cta>
+          <p class="prose" style="margin-top:var(--space-4)">Nothing here yet. Open a destination and add an activity you would like to do.</p>
+          <a class="btn" href="/destinations" style="margin-top:var(--space-3)">Explore destinations <span class="btn__arrow" aria-hidden="true">→</span></a>
+        </div>
+
+        <ul class="trip-list" data-trip-list aria-live="polite"></ul>
+      </div>
+
+      <aside id="enquire" class="enquiry" data-trip-cta hidden>
+        <p class="label label--rule">Send as an enquiry</p>
+        <h2 style="font-size:var(--step-2);margin-top:0.5rem">A planner will get in touch.</h2>
+        <form class="enquiry__form" data-enquiry-form novalidate>
+          <label>Your name<input name="name" type="text" autocomplete="name" required /></label>
+          <label>Email or phone<input name="contact" type="text" autocomplete="email" required /></label>
+          <label>Travel dates, if you know them<input name="dates" type="text" placeholder="e.g. 10 to 18 March" /></label>
+          <label>Anything else<textarea name="message" rows="4"></textarea></label>
+          <p class="activity-card__note">Only what you type here and your selection are sent. No account, no payment.</p>
+          <button class="btn" type="submit">Send enquiry</button>
+          <p class="enquiry__status" role="status" data-enquiry-status></p>
+        </form>
+      </aside>
+    </div>
+  </section>
+
+  <script>
+    import { tripItems, removeFromTrip, syncTripUI } from '../scripts/trip';
+
+    type Activity = { id: string; destination_id: string; name: string; price: string; currency: string; image_url: string };
+
+    function money(price: string, currency: string) {
+      const n = Number(price);
+      if (!Number.isFinite(n) || n <= 0) return 'Free entry';
+      try { return new Intl.NumberFormat('en-IN', { style: 'currency', currency, maximumFractionDigits: 0 }).format(n); } catch { return `${currency} ${n}`; }
+    }
+
+    async function render() {
+      const list = document.querySelector<HTMLElement>('[data-trip-list]');
+      if (!list) return;
+      const items = tripItems();
+      syncTripUI();
+      if (!items.length) { list.innerHTML = ''; return; }
+      list.innerHTML = items.map((i) => `<li class="trip-item" data-id="${i.id}"><div><strong>${escapeHtml(i.name)}</strong><span class="where">${escapeHtml(i.slug)}</span></div><span class="label">…</span></li>`).join('');
+      try {
+        const res = await fetch(`/api/activities.json?ids=${encodeURIComponent(items.map((i) => i.id).join(','))}`);
+        const data: Activity[] = res.ok ? await res.json() : [];
+        const byId = new Map(data.map((a) => [a.id, a]));
+        list.innerHTML = items.map((i) => {
+          const a = byId.get(i.id);
+          return `<li class="trip-item" data-id="${i.id}">
+            <div class="trip-item__thumb">${a ? `<img src="${a.image_url}" alt="" loading="lazy" referrerpolicy="no-referrer" />` : ''}</div>
+            <div class="trip-item__body"><a href="/destinations/${escapeHtml(i.slug)}#activities"><strong>${escapeHtml(a?.name ?? i.name)}</strong></a><span class="where">${escapeHtml(i.slug)} · ${a ? 'From ' + money(a.price, a.currency) : 'Starting price unavailable'}</span></div>
+            <button class="btn btn--ghost" type="button" data-remove="${i.id}">Remove</button>
+          </li>`;
+        }).join('');
+      } catch {
+        /* keep the names we have */
+      }
+    }
+
+    function escapeHtml(s: string) { return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!)); }
+
+    document.addEventListener('click', (e) => {
+      const btn = (e.target as HTMLElement).closest<HTMLElement>('[data-remove]');
+      if (!btn) return;
+      removeFromTrip(btn.dataset.remove!);
+      render();
+    });
+
+    document.addEventListener('submit', async (e) => {
+      const form = (e.target as HTMLElement).closest<HTMLFormElement>('[data-enquiry-form]');
+      if (!form) return;
+      e.preventDefault();
+      const status = form.querySelector<HTMLElement>('[data-enquiry-status]')!;
+      const fd = new FormData(form);
+      const name = String(fd.get('name') ?? '').trim();
+      const contact = String(fd.get('contact') ?? '').trim();
+      if (!name || !contact) { status.textContent = 'Add your name and one way to reach you.'; return; }
+      status.textContent = 'Sending…';
+      try {
+        const res = await fetch('/api/enquiry', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, contact, dates: fd.get('dates'), message: fd.get('message'), items: tripItems() }) });
+        const data = await res.json().catch(() => ({}));
+        status.textContent = res.ok ? (data.message ?? 'Sent. A planner will be in touch.') : (data.message ?? 'That did not send. Please try again or contact us directly.');
+      } catch {
+        status.textContent = 'That did not send. Check your connection and try again.';
+      }
+    });
+
+    document.addEventListener('astro:page-load', render);
+    window.addEventListener('trip:change', render);
+  </script>
+</Base>
+
+<style>
+  .trip { display: grid; gap: var(--space-5); grid-template-columns: 1fr; }
+  @media (min-width: 900px) { .trip { grid-template-columns: 3fr 2fr; align-items: start; } }
+  .trip-list { list-style: none; padding: 0; margin: var(--space-4) 0 0; display: grid; gap: var(--space-2); }
+  .trip-item { display: grid; grid-template-columns: 4.5rem 1fr auto; gap: var(--space-2); align-items: center; border-top: 1px solid var(--rule); padding-top: var(--space-2); }
+  .trip-item__thumb { aspect-ratio: 3 / 2; background: var(--paper-2); overflow: hidden; }
+  .trip-item__thumb img { width: 100%; height: 100%; object-fit: cover; }
+  .trip-item__body a { text-decoration: none; }
+  .where { display: block; color: var(--ink-3); font-size: var(--step--1); }
+  .enquiry { border: 1px solid var(--rule); padding: var(--space-3); position: sticky; top: calc(var(--header-h) + 1rem); }
+  .enquiry__form { display: grid; gap: var(--space-2); margin-top: var(--space-3); }
+  .enquiry__form label { display: grid; gap: 0.35rem; font-size: var(--step--1); color: var(--ink-2); }
+  .enquiry__form input, .enquiry__form textarea { font: inherit; padding: 0.7rem 0.9rem; border: 1px solid var(--rule); background: var(--paper); border-radius: 0; color: var(--ink); }
+  .enquiry__form input:focus, .enquiry__form textarea:focus { outline: 2px solid var(--ink); outline-offset: 2px; border-color: var(--ink); }
+  .enquiry__status { min-height: 1.5em; color: var(--ink-2); }
+</style>

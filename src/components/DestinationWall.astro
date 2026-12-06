@@ -1,0 +1,96 @@
+---
+/**
+ * The homepage's opening wall of destination windows, which the scroll gathers into a two-row
+ * carousel (src/scripts/wall.ts). Wall positions are rendered in CSS from reference coordinates,
+ * so the first screen is correct before any script runs.
+ */
+import type { Destination } from '../lib/catalogue';
+import { wallItems } from '../lib/wall';
+import { sourceSet, fallbackSrc, placeholder, objectPosition } from '../lib/images';
+import '../styles/wall.css';
+
+interface Props {
+  destinations: Destination[];
+}
+const { destinations } = Astro.props;
+const items = wallItems(destinations);
+const onWall = new Set(items.map((i) => i.destination.slug));
+const rest = destinations.filter((d) => !onWall.has(d.slug)).sort((a, b) => a.name.localeCompare(b.name));
+const total = destinations.length;
+const SIZES = '(min-width: 760px) 300px, 60vw';
+
+const vars = (i: (typeof items)[number]) =>
+  [
+    `--dx:${i.desktop.x}`, `--dy:${i.desktop.y}`, `--dw:${i.desktop.w}`, `--dh:${i.desktop.h}`,
+    ...(i.mobile ? [`--mx:${i.mobile.x}`, `--my:${i.mobile.y}`, `--mw:${i.mobile.w}`, `--mh:${i.mobile.h}`] : []),
+    ...(i.tablet ? [`--tx:${i.tablet.x}`, `--ty:${i.tablet.y}`, `--tw:${i.tablet.w}`, `--th:${i.tablet.h}`] : []),
+  ].join(';');
+---
+<section class="wall" data-wall aria-labelledby="hero-title">
+  <div class="wall__stage" data-wall-stage>
+    <div class="wall__copy" data-wall-copy>
+      <h1 id="hero-title">Look through.<br /> Then step in.</h1>
+      <p>Real places in their quietest light. Choose the one that draws you in, and a person plans the rest with you.</p>
+      <a class="wall__cta" href="/destinations">Explore destinations <span aria-hidden="true">→</span></a>
+    </div>
+
+    <div class="wall__head" data-wall-head>
+      <div>
+        <p class="eyebrow">{total} destinations</p>
+        <h2 id="carousel-title">Choose a window.</h2>
+      </div>
+      <div class="wall__controls">
+        <p class="wall__hint">Drag, swipe or use the arrows</p>
+        <button class="wall__btn" type="button" data-wall-prev aria-label="Previous destinations" aria-controls="wall-track">
+          <span aria-hidden="true">←</span>
+        </button>
+        <button class="wall__btn" type="button" data-wall-next aria-label="Next destinations" aria-controls="wall-track">
+          <span aria-hidden="true">→</span>
+        </button>
+        <a class="wall__all" href="/destinations">All {total}</a>
+      </div>
+    </div>
+
+    <div class="wall__viewport" data-wall-viewport role="region" aria-roledescription="carousel" aria-labelledby="carousel-title">
+      <ul class="wall__track" id="wall-track" data-wall-track>
+        {items.map((i) => (
+          <li class="wall__item" data-wall-item data-slug={i.destination.slug} data-slot={i.slot} data-mobile={i.mobile ? 'true' : 'false'} data-tablet={i.tablet ? 'true' : 'false'} style={vars(i)}>
+            <a class="wall__win" href={`/destinations/${i.destination.slug}`} draggable="false" data-window-link={i.photo ? i.destination.slug : undefined}>
+              <span class="wall__pic" style={i.photo ? `background-image:url(${placeholder(i.photo)})` : undefined}>
+                {i.photo ? (
+                  <picture>
+                    <source type="image/avif" srcset={sourceSet(i.photo, 'landscape', 'avif')} sizes={SIZES} />
+                    <source type="image/webp" srcset={sourceSet(i.photo, 'landscape', 'webp')} sizes={SIZES} />
+                    <img src={fallbackSrc(i.photo, 'landscape')} srcset={sourceSet(i.photo, 'landscape', 'jpg')} sizes={SIZES}
+                      alt={i.photo.alt} draggable="false" decoding="async"
+                      loading={i.tablet ? 'eager' : 'lazy'} fetchpriority={i.slot < 4 ? 'high' : 'auto'}
+                      style={`object-position:${objectPosition(i.photo)}`} />
+                  </picture>
+                ) : (
+                  <span class="wall__plain" aria-hidden="true">{i.destination.name}</span>
+                )}
+              </span>
+              {i.photo && (
+                <span class="wall__cap" aria-hidden="true">
+                  <span class="wall__cap-name">{i.destination.name}</span>
+                  <span class="wall__cap-meta">{i.photo.place} · {i.photo.light}</span>
+                </span>
+              )}
+              <span class="wall__label">
+                <span class="wall__name">{i.destination.name}</span>
+                <span class="wall__place">{i.photo ? `${i.photo.place} · ${i.photo.light}` : i.destination.tag ?? i.destination.country}</span>
+              </span>
+            </a>
+          </li>
+        ))}
+        <li class="wall__more" data-wall-more>
+          <p class="eyebrow">And {rest.length} more</p>
+          <ul>
+            {rest.map((d) => <li><a href={`/destinations/${d.slug}`}>{d.name}</a></li>)}
+          </ul>
+          <a class="wall__cta" href="/destinations">Search all {total} <span aria-hidden="true">→</span></a>
+        </li>
+      </ul>
+    </div>
+  </div>
+</section>

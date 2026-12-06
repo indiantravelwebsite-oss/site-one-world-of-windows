@@ -1,0 +1,132 @@
+---
+import Base from '../layouts/Base.astro';
+import DestinationWall from '../components/DestinationWall.astro';
+import { photoFor } from '../lib/images';
+import { listActivities, listDestinations, formatPrice } from '../lib/catalogue';
+import '../styles/home.css';
+
+// Follow your curiosity: interests taken from the catalogue's own categories, resolved to real destinations.
+const all = await listDestinations();
+const INTERESTS = [
+  { name: 'Beaches and islands', match: /beach|island|reef|coast|lagoon|bay\b|diving|snorkel/i },
+  { name: 'Mountains and quiet', match: /mountain|alp|fjord|trek|hik|lake|glacier|patagonia|himalaya|national park|forest/i },
+  { name: 'Old cities and culture', match: /temple|old town|medina|castle|bazaar|heritage|ruin|palace|mosque|cathedral|museum|shrine/i },
+];
+// Tags and highlights are what distinguish destinations in this catalogue; categories are near-uniform.
+const taken = new Set<string>();
+const interests = INTERESTS.map((i) => {
+  const text = (d: (typeof all)[number]) => [d.tag ?? '', ...(d.highlights ?? [])].join(' | ');
+  const matched = all
+    .filter((d) => !taken.has(d.slug) && i.match.test(text(d)))
+    .map((d) => ({ d, hits: (text(d).match(new RegExp(i.match.source, 'gi')) ?? []).length + (photoFor(d.slug) ? 1 : 0) }))
+    .sort((a, b) => b.hits - a.hits || a.d.name.localeCompare(b.d.name))
+    .slice(0, 5)
+    .map((m) => m.d);
+  matched.forEach((d) => taken.add(d.slug));
+  return { name: i.name, destinations: matched };
+});
+
+// Make it yours: one real activity from the first window's destination.
+const SAMPLE_SLUG = 'turkey';
+const sampleActivities = await listActivities(SAMPLE_SLUG, 6);
+const sample = sampleActivities.find((a) => Number(a.price) > 0) ?? sampleActivities[0];
+const sampleDest = all.find((d) => d.slug === SAMPLE_SLUG);
+---
+<Base title="A world of windows">
+  <DestinationWall destinations={all} />
+
+  <section class="section proposition" aria-labelledby="proposition-title">
+    <div class="wrap proposition__grid">
+      <div>
+        <p class="eyebrow">The world opens up</p>
+        <h2 id="proposition-title">Every window is a real place with real things to do.</h2>
+        <p class="lede">Browse {all.length} destinations and the activities our catalogue lists for each. Add what you like to My Trip. When you send it, a person reads it, calls you, and agrees the plan and the price with you.</p>
+      </div>
+      <ul class="claims">
+        <li><strong>Tailored, not templated</strong>The itinerary is built around the activities you chose and the dates you give us.</li>
+        <li><strong>A person, not a checkout</strong>Your enquiry reaches a planner. There is no online payment on this site.</li>
+        <li><strong>Prices you can read</strong>Starting prices come from the catalogue and are indicative until your quote is agreed.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="curiosity-title" style="padding-top:0">
+    <div class="wrap">
+      <div class="section__head">
+        <div>
+          <p class="eyebrow">Follow your curiosity</p>
+          <h2 id="curiosity-title">Start from what you want to do.</h2>
+        </div>
+        <a class="btn btn--ghost" href="/experiences">All experiences <span class="btn__arrow" aria-hidden="true">→</span></a>
+      </div>
+      <div class="interests">
+        {interests.map((i) => (
+          <div class="interest">
+            <h3>{i.name}</h3>
+            <ul>
+              {i.destinations.map((d) => (
+                <li><a href={`/destinations/${d.slug}#activities`}><span>{d.name}</span><span class="where">{d.tag && d.tag !== d.name ? d.tag : d.country !== d.name ? d.country : ''}</span></a></li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  {sample && sampleDest && (
+    <section class="section" aria-labelledby="make-title" style="padding-top:0">
+      <div class="wrap make">
+        <div>
+          <p class="eyebrow">Make it yours</p>
+          <h2 id="make-title">Add one thing. The trip starts there.</h2>
+          <p class="lede">My Trip is a list you build as you browse. It stays on your device until you choose to send it as an enquiry.</p>
+        </div>
+        <article class="activity-card" data-activity-card>
+          <div class="activity-card__thumb">
+            <img src={sample.image_url} alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" width="600" height="400" data-activity-thumb />
+          </div>
+          <p class="label label--rule">{sampleDest.name} · {sampleDest.country}</p>
+          <h3>{sample.name}</h3>
+          <div class="activity-card__meta">
+            <span class="activity-card__price">From {formatPrice(sample.price, sample.currency)}</span>
+            <button class="btn" type="button" data-add-activity={sample.id} data-activity-slug={sampleDest.slug} data-activity-name={sample.name} aria-pressed="false">
+              <span data-add-label>Add to My Trip</span>
+            </button>
+          </div>
+          <p class="activity-card__note">Catalogue photo and starting price; the agreed quote comes with your planner's reply.</p>
+        </article>
+      </div>
+    </section>
+  )}
+
+  <section class="section" aria-labelledby="human-title" style="padding-top:0">
+    <div class="wrap">
+      <p class="eyebrow">The human part</p>
+      <h2 id="human-title">What happens after you send My Trip.</h2>
+      <ol class="steps">
+        <li><strong>Enquiry</strong><p>Your selection, your dates if you have them, and one way to reach you.</p></li>
+        <li><strong>Personal follow-up</strong><p>A planner reads it and gets in touch to talk through the trip.</p></li>
+        <li><strong>Agreed quote</strong><p>The plan and the price are settled with you, not generated.</p></li>
+        <li><strong>Shared invoice</strong><p>You receive a link to your invoice. Payment is arranged with your planner, not on this site.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="closing" aria-labelledby="closing-title">
+    <div class="wrap">
+      <p class="eyebrow" style="color:color-mix(in srgb,var(--paper) 60%,transparent)">Where next</p>
+      <h2 id="closing-title">Pick a window.</h2>
+      <p class="lede" style="margin-top:var(--space-2)">Or, if something is already in My Trip, read it over and send it.</p>
+      <div class="scene__cta">
+        <a class="btn" href="/destinations">Explore destinations <span class="btn__arrow" aria-hidden="true">→</span></a>
+        <a class="btn btn--ghost" href="/my-trip" data-trip-cta hidden>Review My Trip</a>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    import '../scripts/wall';
+    import '../scripts/add-to-trip';
+  </script>
+</Base>
