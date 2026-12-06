@@ -67,20 +67,28 @@ jobs:
         run: |
           git worktree add ../previous 59a989f
           cd ../previous && npm ci && npx astro build
-      - name: Install Chromium and serve both
+      - name: Install Chromium
         run: |
           npm i --no-save playwright@1.65.2
           npx playwright install --with-deps chromium
           sudo apt-get install -y ffmpeg fonts-dejavu-core > /dev/null
+      - name: Record the previous version
+        run: |
           (cd ../previous && nohup npx astro preview --port 4324 --host 127.0.0.1 > ../previous.log 2>&1 &)
+          for i in $(seq 1 60); do curl -sf http://127.0.0.1:4324/ > /dev/null && break; sleep 1; done
+          tests/browsers/compare.sh record left http://127.0.0.1:4324 compare
+          (cd ../previous && npx astro preview stop) || true
+          pkill -f 'astro.mjs preview' || true; pkill -f workerd || true
+          sleep 2
+      - name: Record this version
+        run: |
           nohup npx astro preview --port 4323 --host 127.0.0.1 > preview.log 2>&1 &
-          for p in 4323 4324; do for i in $(seq 1 60); do curl -sf http://127.0.0.1:$p/ > /dev/null && break; sleep 1; done; done
-          for p in 4323 4324; do echo "port $p: $(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:$p/)"; done
-          cat preview.log ../previous.log
-      - name: Record both at normal speed and with 4x CPU throttling
-        run: tests/browsers/compare.sh http://127.0.0.1:4324 http://127.0.0.1:4323 "previous" "this version" compare
+          for i in $(seq 1 60); do curl -sf http://127.0.0.1:4323/ > /dev/null && break; sleep 1; done
+          tests/browsers/compare.sh record right http://127.0.0.1:4323 compare
+      - name: Join side by side, aligned on the click
+        run: tests/browsers/compare.sh join compare "previous" "this version"
       - if: always()
-        run: tail -n 30 compare/*.err preview.log || true
+        run: tail -n 30 compare/*.err preview.log ../previous.log || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
