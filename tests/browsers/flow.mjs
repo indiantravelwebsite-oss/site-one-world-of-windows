@@ -17,7 +17,7 @@ page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') 
 if (E.MODE === 'fallback') await page.addInitScript(() => { delete Document.prototype.startViewTransition; delete document.startViewTransition; });
 await page.goto(E.BASE + '/', { waitUntil: 'load' });
 await page.waitForTimeout(2500);
-const env = await page.evaluate(() => ({ ua: navigator.userAgent, vt: typeof document.startViewTransition === 'function', fallback: document.querySelector('meta[name="astro-view-transitions-fallback"]')?.content ?? null }));
+const env = await page.evaluate(() => ({ ua: navigator.userAgent, vt: typeof document.startViewTransition === 'function', gecko: CSS.supports('-moz-appearance', 'none'), fallback: document.querySelector('meta[name="astro-view-transitions-fallback"]')?.content ?? null }));
 if (E.CASE === 'carousel') {
   for (let y = 0; y < 1380; y += 60) { await page.mouse.wheel(0, 60); await page.waitForTimeout(16); }
   await page.waitForTimeout(2200);

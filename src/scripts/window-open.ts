@@ -572,12 +572,17 @@ function onAfterSwap() {
  * during a window flight's cross-fade ends the cross-fade at once and the click is handed to the link
  * or button under the pointer: navigation never waits on the animation.
  */
+const gecko = typeof CSS !== 'undefined' && CSS.supports('-moz-appearance', 'none');
 let pageFade: { skipTransition?: () => void; finished?: Promise<unknown> } | null = null;
 document.addEventListener('astro:before-swap', (e) => {
   if (!flight) return;
   const vt = (e as Event & { viewTransition?: { skipTransition?: () => void; finished?: Promise<unknown>; ready?: Promise<unknown> } }).viewTransition;
   if (!vt) return;
   vt.ready?.catch(() => {});
+  // Gecko draws the live photograph inside a view transition with torn and blank frames (Firefox 159,
+  // macOS and Linux). There the flight runs without the cross-fade, as in browsers without view
+  // transitions: the page changes under the photograph at once.
+  if (gecko) return void vt.skipTransition?.();
   pageFade = vt;
   vt.finished?.finally(() => { if (pageFade === vt) pageFade = null; });
 });
