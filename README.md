@@ -20,6 +20,9 @@ Set `DATABASE_URL` in `.dev.vars` (see `.dev.vars.example`) to read the live cat
 - `src/lib/images.ts`: the curated photographs per destination slug, and the hero and featured selections.
 - `assets/source/`: full-resolution source photographs with `PROVENANCE.md`.
 - `scripts/images.mjs`: builds `public/img/<file>/` variants and `src/data/image-manifest.json`. Run `npm run images` after adding a source photograph.
-- `src/scripts/trip.ts`: My Trip, stored on the device under `site1.trip.v1`.
+- `src/scripts/trip.ts`: My Trip, stored on the device under `site1.trip.v1` (activities, and the order of destinations).
+- `src/lib/trip-questions.ts`: the trip questions as typed data, shared by the builder and `/api/enquiry`. `src/scripts/draft.ts` keeps the draft answers under `site1.trip-draft.v1`.
+- `src/scripts/builder.ts`, `src/pages/my-trip/details.astro`: the trip builder. `src/lib/intake.ts`: the enquiry record, its mapping to `trip_requests`, and the (unconnected) write.
+- `tests/journey/`: the builder walk, edge cases and the recorded journey; `tests/browsers/`: the window transition. Both run in CI on `review/**` pushes (`.github/workflows/browsers.yml`).
 - `docs/`: inspection report, art-direction board, candidate lists.
 - `context-site1.md`, `decisions.md`: project context and the decision log.

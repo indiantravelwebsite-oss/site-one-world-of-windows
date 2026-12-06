@@ -1,23 +1,86 @@
 ---
 import Base from '../layouts/Base.astro';
-import '../styles/home.css';
+import WindowImage from '../components/WindowImage.astro';
+import { LIBRARY } from '../lib/images';
 ---
-<Base title="How it works" description="Browse, build My Trip, send an enquiry, and a person plans the rest with you.">
-  <section class="section">
+<Base title="How it works" description="Choose activities, add trip details, send an enquiry; a person agrees the plan and the price with you.">
+  <section class="hw" aria-labelledby="hw-title">
     <div class="wrap">
-      <p class="eyebrow">How it works</p>
-      <h1>A list you build. A person who replies.</h1>
-      <p class="lede" style="margin-top:var(--space-2)">There is no checkout here. The site helps you decide what you want; a planner turns that into a trip and a price you agree together.</p>
-      <ol class="steps">
-        <li><strong>Browse</strong><p>Open any destination and read the activities our catalogue lists for it, with their starting prices.</p></li>
-        <li><strong>Build My Trip</strong><p>Add activities as you go. The list stays on your device, across pages and visits, until you send it.</p></li>
-        <li><strong>Send an enquiry</strong><p>Give your dates if you know them and one way to reach you. Nothing else is required.</p></li>
-        <li><strong>Hear from a planner</strong><p>They call or write, talk the trip through, and come back with a quote. When you agree, they share an invoice link. Payment is arranged with them, not on this site.</p></li>
+      <header class="hw__head">
+        <p class="eyebrow">How it works</p>
+        <h1 id="hw-title">The site gathers your choices. A person plans the trip.</h1>
+      </header>
+
+      <ol class="hw__steps">
+        <li class="hw__step">
+          <h2>Choose activities</h2>
+          <p>Open any destination and add the things you would like to do, from one place or several. They gather in My Trip, grouped by place, on this device. You can remove them or change the order of places at any time.</p>
+        </li>
+        <li class="hw__step">
+          <h2>Add the trip details</h2>
+          <p>A few questions: where you would travel from, roughly when, who is going, passports and visas, flights and the standard of stay you like, and how to reach you. Where you have not decided, you can say so.</p>
+        </li>
+        <li class="hw__step">
+          <h2>Send the enquiry</h2>
+          <p>On the review you check everything and press Send trip enquiry. That is the only moment anything leaves your device.</p>
+        </li>
+        <li class="hw__step hw__step--planner">
+          <h2>A person follows up</h2>
+          <p>A planner reads it and gets in touch by phone or email to talk the trip through. Together you agree a plan and a price.</p>
+        </li>
+        <li class="hw__step hw__step--planner">
+          <h2>An invoice link, if you go ahead</h2>
+          <p>Once you agree, the planner may share an invoice link. Payment is arranged with them, not on this site.</p>
+        </li>
       </ol>
-      <div class="scene__cta" style="margin-top:var(--space-5)">
-        <a class="btn" href="/destinations">Explore destinations <span class="btn__arrow" aria-hidden="true">→</span></a>
-        <a class="btn btn--ghost" href="/my-trip" data-trip-cta hidden>Review My Trip</a>
+
+      <div class="hw__split">
+        <figure class="hw__pic">
+          <WindowImage photo={LIBRARY.halongDusk} variant="landscape" sizes="(min-width: 900px) 40vw, 100vw" />
+          <figcaption class="label">{LIBRARY.halongDusk.place} · {LIBRARY.halongDusk.light} · Photograph by {LIBRARY.halongDusk.creator}</figcaption>
+        </figure>
+        <div class="hw__facts">
+          <h2>What to know</h2>
+          <dl>
+            <div><dt>Adding is not booking</dt><dd>Nothing is reserved, priced or paid for when you add an activity or send an enquiry.</dd></div>
+            <div><dt>Prices are indicative</dt><dd>Starting prices come from the catalogue, in each place's currency. The price you pay is the one agreed with your planner.</dd></div>
+            <div><dt>Your selection stays with you</dt><dd>My Trip and your answers are kept in this browser until you send them. Nothing about your browsing is sent before that.</dd></div>
+            <div><dt>No payment on this site</dt><dd>There is no checkout and no online payment.</dd></div>
+          </dl>
+        </div>
+      </div>
+
+      <div class="hw__cta">
+        <a class="btn" href="/my-trip" data-trip-cta hidden>Review My Trip <span class="btn__arrow" aria-hidden="true">→</span></a>
+        <a class="btn" href="/destinations" data-trip-empty-cta>Explore destinations <span class="btn__arrow" aria-hidden="true">→</span></a>
+        <a class="hw__alt" href="/experiences">Or browse by experience</a>
       </div>
     </div>
   </section>
 </Base>
+
+<style>
+  .hw { padding-block: clamp(2.5rem, 6vw, 5rem) var(--space-5); }
+  .hw__head h1 { margin-top: 0.5rem; max-width: 16ch; }
+  .hw__steps { list-style: none; padding: 0; margin: clamp(3rem, 7vw, 5rem) 0 0; counter-reset: hw; border-top: 1px solid var(--ink); }
+  .hw__step { counter-increment: hw; display: grid; grid-template-columns: 3rem minmax(0, 1fr); gap: 0.3rem 1rem; padding: var(--space-3) 0; border-bottom: 1px solid var(--rule); }
+  .hw__step::before { content: counter(hw); grid-row: span 2; font-family: var(--font-display); font-size: var(--step-2); color: var(--ink-3); line-height: 1; }
+  .hw__step h2 { font-size: var(--step-2); }
+  .hw__step p { color: var(--ink-2); max-width: 56ch; }
+  .hw__step--planner { background: var(--paper-2); padding-inline: 1rem; margin-inline: -1rem; }
+  @media (min-width: 900px) {
+    .hw__step { grid-template-columns: 4rem minmax(0, 5fr) minmax(0, 6fr); align-items: baseline; }
+    .hw__step::before { grid-row: auto; }
+  }
+  .hw__split { margin-top: clamp(4rem, 9vw, 7rem); display: grid; gap: var(--space-4); }
+  .hw__pic { margin: 0; }
+  .hw__pic :global(.window__pic) { aspect-ratio: 4 / 5; max-height: 80svh; }
+  .hw__pic figcaption { margin-top: 0.6rem; color: var(--ink-3); }
+  .hw__facts h2 { font-size: var(--step-2); }
+  .hw__facts dl { margin: var(--space-3) 0 0; display: grid; gap: var(--space-3); }
+  .hw__facts dt { font-family: var(--font-display); font-size: var(--step-1); font-variation-settings: 'opsz' 24; }
+  .hw__facts dd { margin: 0.3rem 0 0; color: var(--ink-2); max-width: 44ch; }
+  @media (min-width: 900px) { .hw__split { grid-template-columns: 5fr 6fr; column-gap: clamp(2rem, 5vw, 5rem); align-items: end; } }
+  .hw__cta { margin-top: var(--space-5); display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.5rem; }
+  .hw__alt { font-size: var(--step--1); }
+</style>

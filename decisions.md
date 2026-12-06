@@ -153,3 +153,69 @@
 - Why: Firefox 159 drew the live photograph inside a view transition with torn frames (macOS) and blank frames (Linux) in CI; its fallback path, measured the same way, had neither
 - Rejected: keeping the cross-fade in Firefox (visible tearing); a scripted cross-fade with a cloned page (duplicate image decodes)
 - Rests on: CI artifacts of the browser workflow; docs/06-back-and-crossfade.md
+
+## 2026-12-06 · The activities snapshot is the live catalogue's 591 rows, read once from production
+- Decided by: Claude (default)
+- Why: real activity names, prices, currencies and descriptions shape the destination pages, My Trip and the review; a hand-made fixture would hide the 192-character names, the 229 zero prices and the two withdrawn rows the design has to handle
+- Rejected: an invented development fixture, because the brief forbids invented activity rows and the real rows were readable with a SELECT
+- Rests on: travel-dreams `activities` (blue-dust-49561035, branch main), read through the Neon console's SQL editor on 2026-12-06; no write was made
+
+## 2026-12-06 · A zero or missing starting price reads "No price listed", never "Free", and prices are never added up
+- Decided by: Claude (default)
+- Why: the catalogue stores 0.00 for free-entry sites and for unpriced tickets alike, and a trip spans several currencies; a total would be a currency mix the planner never agreed
+- Rejected: "Free entry" (the old wording), a converted total
+- Rests on: 229 of 589 active activities have price 0.00; 40 currencies across the active rows
+
+## 2026-12-06 · Catalogue activity photos are resized by Cloudinary delivery transformations and labelled as the catalogue's own
+- Decided by: Claude (default)
+- Why: the originals are 70–290 KB each; c_fill,g_auto,f_auto,q_auto brings a card to 30–60 KB on a phone connection
+- Rejected: self-hosting copies (provenance unverified, see docs/01), hotlinking the full originals
+- Rests on: docs/01-inspection-report.md; measured transfer sizes 2026-12-06
+
+## 2026-12-06 · Stay standard offers around 3-star, around 4-star, 5-star and no preference; there is no "7-star" option
+- Decided by: Claude (default), open for the business to confirm
+- Why: AtlasDore stores 3, 4 and 5 Star; "7-star" is not a rating scheme, and its meaning to the business could not be checked
+- Rejected: copying a "7 Star" choice; a free-text-only answer
+- Rests on: AtlasDore lib/trip-builder/guardrails.ts HOTEL_PREFERENCES
+
+## 2026-12-06 · The airline list drops Vistara and adds Etihad Airways and Singapore Airlines, with "Another airline"
+- Decided by: Claude (default)
+- Why: Vistara merged into Air India in November 2024; the list only offers shortcuts, any airline can be typed
+- Rejected: AtlasDore's list unchanged
+- Rests on: AtlasDore guardrails.ts AIRLINES
+
+## 2026-12-06 · The builder keeps its question in the URL hash with replaceState; Browser Back leaves the builder
+- Decided by: Claude (default)
+- Why: Astro's router ignores history entries without its state, so a pushed entry per question would leave Forward from My Trip on the wrong page; the draft brings the visitor back to the same question
+- Rejected: one history entry per question
+- Rests on: node_modules/astro/dist/transitions/router.js onPopState; tests/journey/edges.mjs case b
+
+## 2026-12-06 · The enquiry endpoint validates for real and answers 503 until intake is connected
+- Decided by: Claude (default)
+- Why: no write credential or safe test database exists; the endpoint checks the schema, resolves every activity, applies the builder's own rules, and only then reports intake unavailable, so the visitor's draft is kept and nothing is faked
+- Rejected: storing enquiries anywhere temporary, a success screen without a durable write
+- Rests on: src/lib/intake.ts; the brief
+
+## 2026-12-06 · The AtlasDore trip_requests table needs nullable dates and a details column before it can take these enquiries
+- Decided by: Claude, for the owner to accept
+- Why: start_date and end_date are NOT NULL (flexible and undecided dates have none); one destination, one nationality and one visa status per row; no place for residence, children's ages, order of places or notes
+- Rejected: forcing dates or dropping answers to fit the table
+- Rests on: AtlasDore db/schema.ts; src/lib/intake.ts toTripRequest()
+
+## 2026-12-06 · Experiences are grouped by the words in activity names, not by destination categories
+- Decided by: Claude (default)
+- Why: destination categories are near-identical across the catalogue; activity names distinguish water, viewpoints, places of worship, palaces and old towns, museums, parks, family days and city walks
+- Rejected: categories, personas
+- Rests on: 494 of 589 active activities match at least one theme by name
+
+## 2026-12-06 · Back to the homepage starts 10–25 ms later at 4× CPU than on the approved build, and that is accepted
+- Decided by: Claude (default), for the designer to review
+- Why: the homepage now has five sections below the wall; the extra document costs that much to parse and style at the swap; the window code is unchanged
+- Rejected: content-visibility on the lower homepage, because Back to a scroll position inside those sections would restore against estimated heights
+- Rests on: traces in docs/screenshots/customer-journey/traces/
+
+## 2026-12-06 · The approved-build comparison job in CI runs only on request
+- Decided by: Claude (default)
+- Why: it compares against the first transition polish (59a989f), which no longer informs this branch; the flow job still checks the transition in every engine on each push
+- Rejected: running it on every review push
+- Rests on: .github/workflows/browsers.yml

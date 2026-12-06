@@ -1,4 +1,4 @@
-name: Window transition in WebKit and Firefox
+name: Window transition and trip journey in WebKit and Firefox
 
 on:
   workflow_dispatch:
@@ -51,7 +51,51 @@ jobs:
           name: flow-${{ matrix.browser }}-${{ matrix.os }}
           path: out/
 
+  journey:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-latest, browser: webkit }
+          - { os: ubuntu-latest, browser: webkit }
+          - { os: macos-latest, browser: firefox }
+          - { os: ubuntu-latest, browser: firefox }
+          - { os: ubuntu-latest, browser: chromium }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Build (catalogue from the committed snapshot; intake not connected, so a valid enquiry gets 503)
+        run: npx astro build
+      - name: Install the browser
+        run: |
+          npm i --no-save playwright@1.65.2
+          npx playwright install --with-deps ${{ matrix.browser }}
+      - name: Serve the build
+        run: |
+          nohup npx astro preview --port 4321 --host 127.0.0.1 > preview.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://127.0.0.1:4321/ > /dev/null && break; sleep 1; done
+      - name: Builder end to end, desktop and phone; edge cases
+        run: |
+          mkdir -p out
+          B=${{ matrix.browser }}-${{ matrix.os }}
+          BROWSER=${{ matrix.browser }} BASE=http://127.0.0.1:4321 W=1440 H=900 SEL=multi SEND=503 SHOTS=1 OUT=out/walk-$B-1440 node tests/journey/walk.mjs > out/walk-$B-1440.json || echo "failed: walk 1440"
+          BROWSER=${{ matrix.browser }} BASE=http://127.0.0.1:4321 W=390 H=844 SEL=bad SEND=503 SHOTS=1 DATES=flexible KIDS=0 FLIGHTS=no OUT=out/walk-$B-390 node tests/journey/walk.mjs > out/walk-$B-390.json || echo "failed: walk 390"
+          BROWSER=${{ matrix.browser }} BASE=http://127.0.0.1:4321 OUT=out node tests/journey/edges.mjs > out/edges-$B.json || echo "failed: edges"
+          for f in out/*.json; do echo "== $f"; head -c 3000 $f; echo; done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: journey-${{ matrix.browser }}-${{ matrix.os }}
+          path: out/
+
   compare:
+    # The side-by-side against the first transition polish; run on request only.
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

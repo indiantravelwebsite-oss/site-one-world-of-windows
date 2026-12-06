@@ -1,0 +1,56 @@
+---
+/**
+ * One catalogue activity with its Add control. Used on destination pages and the experiences page.
+ * The data-activity-* attributes are only a display cache for My Trip; the server resolves the ID.
+ */
+import type { Activity, Destination } from '../lib/catalogue';
+import { lede, descriptionHtml, priceLabel, catalogueImage, countryAfter } from '../lib/activity';
+
+interface Props {
+  activity: Activity;
+  destination: Pick<Destination, 'slug' | 'name' | 'country'>;
+  /** Show the destination name above the activity (experiences page). */
+  showPlace?: boolean;
+  headingLevel?: 'h3' | 'h4';
+  /** Include the full catalogue description in a disclosure (destination pages). */
+  details?: boolean;
+  /** Distinguishes ids when the same activity appears more than once on a page. */
+  idSuffix?: string;
+}
+const { activity: a, destination: d, showPlace = false, headingLevel = 'h3', details: withDetails = true, idSuffix } = Astro.props;
+const price = priceLabel(a.price, a.currency);
+const id = `act-${a.id.slice(0, 8)}${idSuffix ? `-${idSuffix}` : ''}`;
+const H = headingLevel;
+const summary = lede(a.description, 200);
+const details = withDetails ? descriptionHtml(a.description) : '';
+---
+<li class="act" data-act={a.id} id={idSuffix ? undefined : `${id}-row`}>
+  <div class="act__thumb">
+    {a.image_url && (
+      <img src={catalogueImage(a.image_url, 480, 360)} srcset={`${catalogueImage(a.image_url, 320, 240)} 320w, ${catalogueImage(a.image_url, 480, 360)} 480w, ${catalogueImage(a.image_url, 720, 540)} 720w`}
+        sizes="(min-width: 900px) 15rem, 7rem" alt="" width="480" height="360" loading="lazy" decoding="async" referrerpolicy="no-referrer" />
+    )}
+  </div>
+  <div class="act__body">
+    {showPlace && <p class="act__place"><a href={`/destinations/${d.slug}#activities`}>{d.name}</a>{countryAfter(d.name, d.country) && <span> · {countryAfter(d.name, d.country)}</span>}</p>}
+    <H class="act__name" id={id}>{a.name}</H>
+    {summary && <p class="act__lede">{summary}</p>}
+    {!withDetails && <a class="act__read" href={`/destinations/${d.slug}#act-${a.id.slice(0, 8)}-row`}>Details on the {d.name} page</a>}
+    {details && (
+      <details class="act__more">
+        <summary>Details from the catalogue</summary>
+        <div class="act__desc" set:html={details} />
+      </details>
+    )}
+  </div>
+  <div class="act__side">
+    <p class="act__price">
+      {price.listed ? <><span class="act__amount">{price.text}</span><span class="act__note">indicative</span></> : <span class="act__note act__note--plain">{price.text}</span>}
+    </p>
+    <button class="add" type="button" aria-pressed="false" aria-describedby={id} data-js-only
+      data-add-activity={a.id} data-activity-slug={d.slug} data-activity-name={a.name} data-activity-dest={d.name}
+      data-activity-country={d.country} data-activity-img={a.image_url} data-activity-price={String(a.price)} data-activity-currency={a.currency}>
+      <span class="add__mark" aria-hidden="true"></span><span data-add-label>Add to My Trip</span>
+    </button>
+  </div>
+</li>

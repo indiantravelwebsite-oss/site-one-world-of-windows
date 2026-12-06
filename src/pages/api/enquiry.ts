@@ -1,12 +1,47 @@
 import type { APIRoute } from 'astro';
+import { ENQUIRY_SCHEMA, validateAll, clean, todayISO, type Answers } from '../../lib/trip-questions';
+import { resolveSelection, ID } from '../../lib/resolve';
+import { buildRecord, writeEnquiry } from '../../lib/intake';
 
 /**
- * Enquiry intake. Storage is not connected yet: the site has no write credential for a database.
- * Until it does, the endpoint says so honestly instead of pretending to send.
+ * Trip enquiry intake. The only route by which an enquiry leaves the visitor's device, and only
+ * when they press "Send trip enquiry". Validates the shape, resolves every activity against the
+ * catalogue (client names and prices are ignored), checks every required answer with the same
+ * rules as the builder, then asks intake to store it. Success (201) is returned only when intake
+ * confirms a durable write; intake is not connected yet, so a valid enquiry receives 503.
  */
-export const POST: APIRoute = async () => {
-  return new Response(
-    JSON.stringify({ ok: false, message: 'Enquiries are not being received yet. This part of the site is still being connected.' }),
-    { status: 503, headers: { 'Content-Type': 'application/json' } },
-  );
+const json = (status: number, body: unknown) =>
+  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+
+export const POST: APIRoute = async ({ request, url }) => {
+  const origin = request.headers.get('origin');
+  if (origin && new URL(origin).host !== url.host) return json(403, { ok: false, code: 'forbidden', message: 'Enquiries are accepted from this site only.' });
+  if (!(request.headers.get('content-type') ?? '').includes('application/json')) return json(415, { ok: false, code: 'bad_request', message: 'Expected JSON.' });
+  const text = await request.text();
+  if (text.length > 32_000) return json(413, { ok: false, code: 'bad_request', message: 'The enquiry is too large.' });
+
+  let body: { schema?: string; draftId?: string; items?: unknown; order?: unknown; answers?: Answers };
+  try { body = JSON.parse(text); } catch { return json(400, { ok: false, code: 'bad_request', message: 'The enquiry could not be read.' }); }
+  if (body.schema !== ENQUIRY_SCHEMA) return json(400, { ok: false, code: 'bad_request', message: 'This page is out of date. Reload it; your answers are kept.' });
+  const draftId = typeof body.draftId === 'string' && /^[\w-]{8,64}$/.test(body.draftId) ? body.draftId : null;
+  const ids = Array.isArray(body.items) ? body.items.filter((i): i is string => typeof i === 'string' && ID.test(i)) : [];
+  const order = Array.isArray(body.order) ? body.order.filter((s): s is string => typeof s === 'string').slice(0, 60) : [];
+  if (!draftId || !ids.length || typeof body.answers !== 'object' || !body.answers) {
+    return json(400, { ok: false, code: 'bad_request', message: 'The enquiry is missing its activities or answers.' });
+  }
+
+  const resolved = await resolveSelection(ids, order);
+  if (resolved.unavailable.length) {
+    return json(409, { ok: false, code: 'items_unavailable', unavailable: resolved.unavailable, message: 'Some activities in My Trip are no longer available.' });
+  }
+  const ctx = { places: resolved.places.map((d) => ({ slug: d.slug, name: d.name })), today: todayISO(new Date(Date.now() - 86_400_000)) };
+  const answers = clean(body.answers, ctx);
+  const errors = validateAll(answers, ctx);
+  if (Object.keys(errors).length) return json(422, { ok: false, code: 'invalid', errors, message: 'Some answers need attention.' });
+
+  const result = await writeEnquiry(buildRecord(draftId, resolved, answers));
+  if (!result.ok) {
+    return json(503, { ok: false, code: 'intake_unavailable', message: 'Enquiries are not being received yet. Nothing was sent, and your trip is saved on this device.' });
+  }
+  return json(201, { ok: true, reference: result.reference });
 };

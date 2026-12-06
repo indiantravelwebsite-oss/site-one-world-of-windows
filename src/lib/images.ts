@@ -53,6 +53,14 @@ export const PHOTOS: Record<string, Photo> = {
   canada: { file: 'ca-spiritisland-overcast', slug: 'canada', place: 'Maligne Lake', country: 'Canada', light: 'Low cloud', alt: 'Spruce trees on Spirit Island in calm Maligne Lake, with low cloud over the mountains behind', creator: 'Shana Van Roosbroek', focal: [0.5, 0.5] },
 };
 
+/** Curated photographs used outside the wall (homepage invitations and closing). Not destination heroes. */
+export const LIBRARY = {
+  halongDusk: { file: 'vn-halong-dusk', slug: 'vietnam', place: 'Ha Long Bay', country: 'Vietnam', light: 'Dusk', alt: 'Dark limestone islands rising from still water in Ha Long Bay under a blue-grey dusk sky', creator: 'Joylynn Goh', focal: [0.5, 0.8] },
+  grindelwald: { file: 'ch-grindelwald-film', slug: 'switzerland', place: 'Grindelwald', country: 'Switzerland', light: 'Afternoon, on film', alt: 'Grassy slopes above the Grindelwald valley rising to grey limestone peaks under a high, open sky', creator: 'Mikhail Benitez', focal: [0.6, 0.45] },
+  bosphorus: { file: 'tr-bosphorus-haze', slug: 'turkey', place: 'Istanbul', country: 'Türkiye', light: 'Sunset haze', alt: "A ferry crossing the Bosphorus in apricot haze, with the domes and minarets of Istanbul's old city on the far shore", creator: 'Ahmet Polat', focal: [0.5, 0.62] },
+  dunesDusk: { file: 'ae-dunes-dusk', slug: 'dubai', place: 'Desert near Dubai', country: 'United Arab Emirates', light: 'Dusk', alt: 'A single camel on the crest of a long sand dune in warm dusk light, with wind ripples in the sand below', creator: 'Oziel Gómez', focal: [0.5, 0.4] },
+} satisfies Record<string, Photo>;
+
 export function photoFor(slug: string): Photo | null {
   return PHOTOS[slug] ?? null;
 }

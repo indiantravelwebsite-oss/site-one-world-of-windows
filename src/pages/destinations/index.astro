@@ -3,48 +3,64 @@ import Base from '../../layouts/Base.astro';
 import WindowImage from '../../components/WindowImage.astro';
 import { listDestinations, activityCounts } from '../../lib/catalogue';
 import { photoFor } from '../../lib/images';
+import { countryAfter } from '../../lib/activity';
 
 const destinations = await listDestinations();
 const counts = await activityCounts();
-const regions = [...new Set(destinations.map((d) => d.country))].length;
+const hay = (d: (typeof destinations)[number]) => [d.name, d.country, d.tag, d.tagline, ...(d.categories ?? []), ...(d.highlights ?? [])].filter(Boolean).join(' ').toLowerCase();
+const pictured = destinations.filter((d) => photoFor(d.slug));
+const n = (slug: string) => counts.get(slug) ?? 0;
 ---
-<Base title="All destinations" description="Browse every destination in the catalogue and the activities listed for each.">
-  <section class="section" aria-labelledby="dest-title">
+<Base title="All destinations" description="Every destination in the catalogue, and the activities listed for each.">
+  <section class="dx" aria-labelledby="dx-title">
     <div class="wrap">
-      <p class="eyebrow">Destinations</p>
-      <h1 id="dest-title">{destinations.length} places, {regions} countries.</h1>
-      <p class="lede" style="margin-top:var(--space-2)">Search by name, country or interest. Each one opens onto the activities our catalogue lists there.</p>
+      <header class="dx__head">
+        <p class="eyebrow">Destinations</p>
+        <h1 id="dx-title">Every place in the catalogue.</h1>
+        <p class="lede">{destinations.length} destinations, each opening onto the activities the catalogue lists there. Add any of them to My Trip, from as many places as you like.</p>
+      </header>
 
-      <form class="search" role="search" onsubmit="return false">
-        <label class="label" for="dest-search">Search destinations</label>
-        <input id="dest-search" type="search" placeholder="Try “beach”, “Japan” or “castles”" autocomplete="off" data-dest-search />
-        <p class="search__count" aria-live="polite" data-dest-count>{destinations.length} shown</p>
+      <form class="dx__search" role="search" onsubmit="return false">
+        <label for="dest-search">Search by place, country or interest</label>
+        <input id="dest-search" type="search" placeholder="For example “beach”, “Japan” or “castles”" autocomplete="off" enterkeyhint="search" data-dest-search />
+        <p class="dx__count" aria-live="polite" data-dest-count>All {destinations.length} shown</p>
       </form>
 
-      <ul class="dest-list" data-dest-list>
-        {destinations.map((d) => {
-          const photo = photoFor(d.slug);
-          const haystack = [d.name, d.country, d.tag, ...(d.categories ?? []), ...(d.highlights ?? [])].filter(Boolean).join(' ').toLowerCase();
-          return (
-            <li class="dest-item" data-dest-item data-haystack={haystack}>
-              <a class="window dest-item__link" href={`/destinations/${d.slug}`}>
-                <div class="window__frame">
-                  {photo ? (
-                    <WindowImage photo={photo} variant="landscape" sizes="(min-width: 700px) 30vw, 100vw" class="dest-item__pic" />
-                  ) : (
-                    <div class="dest-item__plain window__pic"><span class="label">{d.tag ?? d.country}</span></div>
-                  )}
-                </div>
-                <span class="window__label">
-                  <span><span class="window__place">{d.name}</span><span class="window__country">{d.country}</span></span>
-                  <span class="label">{counts.get(d.slug) ?? 0} activities</span>
-                </span>
+      <section class="dx__windows" aria-labelledby="dx-pictured" data-dest-section>
+        <h2 id="dx-pictured" class="visually-hidden">Destinations with a photograph</h2>
+        <ul class="dx__grid" role="list">
+          {pictured.map((d, i) => {
+            const photo = photoFor(d.slug)!;
+            return (
+              <li class:list={['dx__item', i % 7 === 0 && 'dx__item--wide']} data-dest-item data-haystack={hay(d)}>
+                <a class="window" href={`/destinations/${d.slug}`}>
+                  <div class="window__frame"><WindowImage photo={photo} variant="landscape" sizes={i % 7 === 0 ? '(min-width: 1000px) min(88rem, 94vw), 100vw' : '(min-width: 1000px) 28vw, (min-width: 600px) 46vw, 100vw'} /></div>
+                  <span class="window__label">
+                    <span><span class="window__place">{d.name}</span><span class="window__country">{countryAfter(d.name, d.country) ? `${countryAfter(d.name, d.country)} · ` : ''}{d.tag}</span></span>
+                    <span class="label">{n(d.slug)} activities</span>
+                  </span>
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+
+      <section class="dx__index" aria-labelledby="dx-all" data-dest-section>
+        <h2 id="dx-all">Every destination, A to Z</h2>
+        <ul class="dx__rows" role="list">
+          {destinations.map((d) => (
+            <li data-dest-item data-haystack={hay(d)}>
+              <a href={`/destinations/${d.slug}`} class="dx__row">
+                <span class="dx__name">{d.name}</span>
+                <span class="dx__where">{countryAfter(d.name, d.country) || d.tag}</span>
+                <span class="dx__n">{n(d.slug)}<span class="visually-hidden"> activities</span></span>
               </a>
             </li>
-          );
-        })}
-      </ul>
-      <p class="prose" data-dest-none hidden>Nothing matches that. Try a country, or an interest like “beach” or “culture”.</p>
+          ))}
+        </ul>
+      </section>
+      <p class="prose dx__none" data-dest-none hidden>Nothing matches that. Try a country, or an interest such as “beach”, “temple” or “mountain”.</p>
     </div>
   </section>
 
@@ -52,36 +68,49 @@ const regions = [...new Set(destinations.map((d) => d.country))].length;
     function setup() {
       const input = document.querySelector<HTMLInputElement>('[data-dest-search]');
       if (!input) return;
-      const items = [...document.querySelectorAll<HTMLElement>('[data-dest-item]')];
+      const total = document.querySelectorAll('.dx__rows [data-dest-item]').length;
       const count = document.querySelector<HTMLElement>('[data-dest-count]')!;
       const none = document.querySelector<HTMLElement>('[data-dest-none]')!;
       const apply = () => {
         const q = input.value.trim().toLowerCase();
-        let shown = 0;
-        for (const it of items) {
-          const hit = !q || (it.dataset.haystack ?? '').includes(q);
-          it.hidden = !hit;
-          if (hit) shown++;
-        }
-        count.textContent = `${shown} shown`;
+        document.querySelectorAll<HTMLElement>('[data-dest-item]').forEach((it) => { it.hidden = !!q && !(it.dataset.haystack ?? '').includes(q); });
+        const shown = document.querySelectorAll('.dx__rows [data-dest-item]:not([hidden])').length;
+        document.querySelectorAll<HTMLElement>('[data-dest-section]').forEach((s) => { s.hidden = !s.querySelector('[data-dest-item]:not([hidden])'); });
+        count.textContent = q ? `${shown} of ${total} match` : `All ${total} shown`;
         none.hidden = shown > 0;
       };
       input.addEventListener('input', apply);
-      const params = new URLSearchParams(location.search);
-      if (params.get('q')) { input.value = params.get('q')!; apply(); }
+      const q = new URLSearchParams(location.search).get('q');
+      if (q) { input.value = q; apply(); }
     }
     document.addEventListener('astro:page-load', setup);
   </script>
 </Base>
 
 <style>
-  .search { margin-top: var(--space-4); display: grid; gap: 0.5rem; max-width: 36rem; }
-  .search input { font: inherit; padding: 0.8rem 1rem; border: 1px solid var(--rule); background: var(--paper); border-radius: 0; }
-  .search input:focus { outline: 2px solid var(--ink); outline-offset: 2px; border-color: var(--ink); }
-  .search__count { color: var(--ink-3); font-size: var(--step--1); }
-  .dest-list { list-style: none; padding: 0; margin: var(--space-4) 0 0; display: grid; gap: var(--space-3); grid-template-columns: 1fr; }
-  @media (min-width: 600px) { .dest-list { grid-template-columns: 1fr 1fr; } }
-  @media (min-width: 1000px) { .dest-list { grid-template-columns: 1fr 1fr 1fr; } }
-  :global(.dest-item__pic) { aspect-ratio: 3 / 2; }
-  .dest-item__plain { aspect-ratio: 3 / 2; display: grid; place-items: center; background: var(--paper-2); }
+  .dx { padding-block: clamp(2.5rem, 6vw, 5rem) var(--space-5); }
+  .dx__head h1 { margin-top: 0.5rem; max-width: 14ch; }
+  .dx__head .lede { margin-top: var(--space-2); }
+  .dx__search { margin-top: var(--space-4); display: grid; gap: 0.5rem; max-width: 34rem; }
+  .dx__search label { font-size: var(--step--1); color: var(--ink-2); }
+  .dx__search input { font: inherit; font-size: max(16px, var(--step-0)); padding: 0.85rem 1rem; border: 1px solid var(--rule); background: var(--paper); border-radius: 2px; min-height: 3.1rem; }
+  .dx__search input:focus { outline: 2px solid var(--ink); outline-offset: 1px; border-color: var(--ink); }
+  .dx__count { color: var(--ink-3); font-size: var(--step--1); }
+  .dx__windows { margin-top: var(--space-4); }
+  .dx__grid { list-style: none; padding: 0; margin: 0; display: grid; gap: clamp(1.5rem, 3vw, 2.5rem) clamp(1rem, 2vw, 2rem); grid-template-columns: 1fr; }
+  .dx__item :global(.window__pic) { aspect-ratio: 3 / 2; }
+  @media (min-width: 600px) { .dx__grid { grid-template-columns: 1fr 1fr; } .dx__item--wide { grid-column: span 2; } .dx__item--wide :global(.window__pic) { aspect-ratio: 21 / 9; } }
+  @media (min-width: 1000px) { .dx__grid { grid-template-columns: repeat(3, 1fr); } .dx__item--wide { grid-column: 1 / -1; } }
+  .dx__index { margin-top: clamp(4rem, 9vw, 7rem); }
+  .dx__index h2 { font-size: var(--step-2); padding-bottom: 0.7rem; border-bottom: 1px solid var(--ink); }
+  .dx__rows { list-style: none; padding: 0; margin: 0; columns: 1; column-gap: clamp(1.5rem, 3vw, 3rem); }
+  @media (min-width: 700px) { .dx__rows { columns: 2; } }
+  @media (min-width: 1100px) { .dx__rows { columns: 3; } }
+  .dx__rows li { break-inside: avoid; }
+  .dx__row { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'name n' 'where n'; column-gap: 1rem; padding: 0.6rem 0; border-bottom: 1px solid var(--rule-soft); text-decoration: none; }
+  .dx__row:hover .dx__name { text-decoration: underline; text-underline-offset: 0.18em; }
+  .dx__name { grid-area: name; font-family: var(--font-display); font-size: var(--step-1); font-variation-settings: 'opsz' 24; line-height: 1.2; }
+  .dx__where { grid-area: where; color: var(--ink-3); font-size: var(--step--1); }
+  .dx__n { grid-area: n; align-self: center; color: var(--ink-3); font-size: var(--step--1); font-variant-numeric: tabular-nums; }
+  .dx__none { margin-top: var(--space-3); }
 </style>

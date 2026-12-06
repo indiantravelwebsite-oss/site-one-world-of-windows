@@ -1,0 +1,56 @@
+---
+import Base from '../../layouts/Base.astro';
+import TripSheet from '../../components/TripSheet.astro';
+import { CHAPTERS, ORIGIN_SUGGESTIONS, PASSPORT_SUGGESTIONS } from '../../lib/trip-questions';
+import { BRAND } from '../../config/brand';
+import '../../styles/builder.css';
+---
+<Base title="Plan the details" description="A few questions about your trip, for the planner who will reply.">
+  <section class="builder" data-builder data-brand={BRAND.name} aria-label="Plan the details">
+    <div class="wrap builder__grid">
+      <div class="builder__main">
+        <nav class="rail" aria-label="Chapters">
+          <ol class="rail__list">
+            {CHAPTERS.map((c) => (
+              <li class="rail__item" data-chapter={c.key} data-state="upcoming">
+                <button type="button" class="rail__btn" data-goto-chapter={c.key} disabled>
+                  <span class="rail__mark" aria-hidden="true"></span>
+                  <span class="rail__name">{c.name}</span>
+                  <span class="rail__state visually-hidden" data-rail-state>, not started</span>
+                </button>
+                <span class="rail__sum" data-rail-sum></span>
+              </li>
+            ))}
+          </ol>
+        </nav>
+
+        <details class="builder__peek" data-js-only>
+          <summary><span data-peek-label>Your trip</span><span class="builder__peek-hint" aria-hidden="true">Show</span></summary>
+          <TripSheet mode="builder" heading="Your trip" headingLevel="h2">
+            <p slot="empty" class="sheet__hint">No activities chosen yet.</p>
+            <div class="sheet__answers" data-sheet-answers></div>
+          </TripSheet>
+        </details>
+
+        <p class="builder__storage" data-storage-note hidden>This browser is not letting the site save your answers. Keep this page open until you have sent the enquiry.</p>
+        <div class="builder__stage" data-stage>
+          <noscript><p class="prose">The trip details need JavaScript. My Trip keeps your selection in this browser.</p></noscript>
+        </div>
+      </div>
+
+      <aside class="builder__aside" aria-label="Your trip so far" data-js-only>
+        <TripSheet mode="builder" heading="Your trip" headingLevel="h2">
+          <p slot="empty" class="sheet__hint">No activities chosen yet.</p>
+          <div class="sheet__answers" data-sheet-answers></div>
+        </TripSheet>
+      </aside>
+    </div>
+
+    <datalist id="origin-suggestions">{ORIGIN_SUGGESTIONS.map((c) => <option value={c} />)}</datalist>
+    <datalist id="country-suggestions">{PASSPORT_SUGGESTIONS.map((c) => <option value={c} />)}</datalist>
+  </section>
+
+  <script>
+    import '../../scripts/builder';
+  </script>
+</Base>

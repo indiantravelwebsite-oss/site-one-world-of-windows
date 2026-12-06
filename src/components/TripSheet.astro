@@ -1,0 +1,28 @@
+---
+/**
+ * The working trip sheet shell. Its rows are drawn in the browser from the visitor's stored
+ * selection (src/scripts/trip-sheet.ts); without JavaScript it explains why it is empty.
+ */
+interface Props {
+  mode: 'home' | 'aside' | 'builder';
+  heading?: string;
+  headingLevel?: 'h2' | 'h3';
+  class?: string;
+}
+const { mode, heading = 'Your trip', headingLevel = 'h2', class: cls = '' } = Astro.props;
+const H = headingLevel;
+---
+<div class:list={['sheet', `sheet--${mode}`, cls]} data-sheet={mode} data-count="0">
+  <div class="sheet__head">
+    <H class="sheet__title">{heading}</H>
+    <p class="sheet__count" data-sheet-count>Nothing chosen yet</p>
+  </div>
+  <div class="sheet__empty" data-sheet-empty>
+    <slot name="empty" />
+  </div>
+  <div class="sheet__groups" data-sheet-groups></div>
+  <div class="sheet__foot" data-sheet-filled hidden>
+    <slot name="filled" />
+  </div>
+  <slot />
+</div>

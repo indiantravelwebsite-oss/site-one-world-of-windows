@@ -1,7 +1,9 @@
 ---
 import Base from '../../layouts/Base.astro';
 import WindowImage from '../../components/WindowImage.astro';
-import { getDestination, listActivities, formatPrice } from '../../lib/catalogue';
+import { getDestination, listActivities, listDestinations } from '../../lib/catalogue';
+import ActivityRow from '../../components/ActivityRow.astro';
+import TripSheet from '../../components/TripSheet.astro';
 import { photoFor } from '../../lib/images';
 
 const { slug } = Astro.params;
@@ -9,6 +11,7 @@ const destination = slug ? await getDestination(slug) : null;
 if (!destination) return new Response(null, { status: 404 });
 const activities = await listActivities(destination.slug, 48);
 const photo = photoFor(destination.slug);
+const destinationCount = (await listDestinations()).length;
 const facts = [
   ['Best time', destination.best_time],
   ['Currency', destination.currency],
@@ -37,75 +40,106 @@ const facts = [
       )}
     </header>
 
-    <section class="section dest-body">
+    <section class="dest-body" aria-label={`About ${destination.name}`}>
       <div class="wrap dest-grid">
-        <div>
-          {destination.description && <p class="prose">{destination.description}</p>}
+        <div class="dest-about">
+          {destination.description && <p class="dest-about__text">{destination.description}</p>}
           {destination.highlights?.length > 0 && (
             <>
-              <p class="label label--rule" style="margin-top:var(--space-4)">Highlights</p>
+              <p class="label label--rule dest-about__label">Known for</p>
               <ul class="highlights">{destination.highlights.map((h) => <li>{h}</li>)}</ul>
             </>
           )}
         </div>
         <dl class="facts">
           {facts.map(([k, v]) => (<div><dt class="label">{k}</dt><dd>{v}</dd></div>))}
-          <div><dt class="label">Activities in catalogue</dt><dd>{activities.length}</dd></div>
+          <div><dt class="label">In the catalogue</dt><dd>{activities.length} {activities.length === 1 ? 'activity' : 'activities'}</dd></div>
         </dl>
       </div>
     </section>
 
-    <section class="section" id="activities" aria-labelledby="activities-title" style="padding-top:0">
-      <div class="wrap">
-        <div class="section__head">
-          <div>
-            <p class="eyebrow">Things to do</p>
-            <h2 id="activities-title">Add what you would do in {destination.name}.</h2>
+    <section class="dest-acts" id="activities" aria-labelledby="activities-title">
+      <div class="wrap dest-acts__grid">
+        <div class="dest-acts__main">
+          <div class="dest-acts__head">
+            <p class="eyebrow">Things to do in {destination.name}</p>
+            <h2 id="activities-title">Choose what you would like to do.</h2>
+            <p class="dest-acts__note">Add as many as you like, here and in other places. Starting prices are the catalogue's and indicative: the planner agrees the final price with you. Photos are the catalogue's own.</p>
+            <a class="dest-acts__mobile-trip" href="/my-trip" data-js-only>
+              <span data-trip-count-label>My Trip, empty</span> <span aria-hidden="true">→</span>
+            </a>
           </div>
+          {activities.length === 0 ? (
+            <p class="prose dest-acts__none">The catalogue has no activities listed for {destination.name} yet. You can still choose activities elsewhere and mention {destination.name} in your enquiry's note.</p>
+          ) : (
+            <ul class="acts" role="list">
+              {activities.map((a) => <ActivityRow activity={a} destination={destination} />)}
+            </ul>
+          )}
+          <p class="dest-acts__nojs" data-nojs hidden>Adding activities to My Trip needs JavaScript. You can still read every activity here.</p>
         </div>
-        {activities.length === 0 ? (
-          <p class="prose">The catalogue has no activities listed for {destination.name} yet. Send an enquiry from My Trip and a planner will suggest some.</p>
-        ) : (
-          <ul class="activity-list">
-            {activities.map((a) => (
-              <li class="activity-card" data-activity-card>
-                <div class="activity-card__thumb">
-                  <img src={a.image_url} alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" width="600" height="400" data-activity-thumb />
-                </div>
-                <h3 style="font-size:var(--step-1)">{a.name}</h3>
-                <p class="activity-card__desc">{a.description.length > 180 ? a.description.slice(0, 177).trimEnd() + '…' : a.description}</p>
-                <div class="activity-card__meta">
-                  <span class="activity-card__price">From {formatPrice(a.price, a.currency)}</span>
-                  <button class="btn btn--ghost" type="button" data-add-activity={a.id} data-activity-slug={destination.slug} data-activity-name={a.name} aria-pressed="false">
-                    <span data-add-label>Add to My Trip</span>
-                  </button>
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-        <p class="activity-card__note" style="margin-top:var(--space-3)">Activity photos and starting prices come from the catalogue. The price you pay is the one agreed with your planner.</p>
+        <aside class="dest-acts__aside" aria-label="Your trip so far" data-js-only>
+          <TripSheet mode="aside" heading="Your trip" headingLevel="h2">
+            <p slot="empty" class="sheet__hint">Activities you add appear here, grouped by place.</p>
+            <div slot="filled" class="sheet__actions">
+              <a class="btn" href="/my-trip">Review My Trip <span class="btn__arrow" aria-hidden="true">→</span></a>
+            </div>
+          </TripSheet>
+        </aside>
+      </div>
+    </section>
+
+    <section class="dest-next" aria-label="Keep browsing">
+      <div class="wrap dest-next__row">
+        <a class="dest-next__link" href="/destinations"><span class="label">Keep browsing</span><span class="dest-next__title">All {destinationCount} destinations</span></a>
+        <a class="dest-next__link" href="/experiences"><span class="label">Or by kind</span><span class="dest-next__title">Experiences across places</span></a>
+        <a class="dest-next__link" href="/my-trip"><span class="label">When you are ready</span><span class="dest-next__title">My Trip</span></a>
       </div>
     </section>
   </article>
 
-  <script>
-    import '../../scripts/add-to-trip';
-  </script>
 </Base>
 
 <style>
   .dest-hero__plain { margin-top: var(--space-4); border: 1px solid var(--rule); aspect-ratio: 21 / 9; max-height: 40vh; display: grid; place-items: center; background: var(--paper-2); }
+  .dest-body { padding-block: clamp(3rem, 7vw, 6rem) clamp(2rem, 5vw, 4rem); }
   .dest-grid { display: grid; gap: var(--space-4); grid-template-columns: 1fr; }
-  @media (min-width: 900px) { .dest-grid { grid-template-columns: 2fr 1fr; } }
-  .highlights { list-style: none; padding: 0; margin: var(--space-2) 0 0; display: grid; gap: 0.4rem; color: var(--ink-2); }
+  .dest-about__text { font-family: var(--font-display); font-size: var(--step-1); line-height: 1.45; font-weight: 350; font-variation-settings: 'opsz' 24; color: var(--ink-2); max-width: 40ch; }
+  .dest-about__label { margin-top: var(--space-4); max-width: 36rem; }
+  .highlights { list-style: none; padding: 0; margin: var(--space-2) 0 0; display: grid; gap: 0.45rem; color: var(--ink-2); max-width: 36rem; }
   .highlights li { padding-left: 1.1rem; position: relative; }
-  .highlights li::before { content: ''; position: absolute; left: 0; top: 0.7em; width: 0.5rem; height: 1px; background: var(--ink); }
+  .highlights li::before { content: ''; position: absolute; left: 0; top: 0.75em; width: 0.5rem; height: 1px; background: var(--ink); }
   .facts { margin: 0; display: grid; gap: var(--space-2); align-content: start; }
   .facts div { border-top: 1px solid var(--rule); padding-top: 0.5rem; }
   .facts dd { margin: 0.2rem 0 0; }
-  .activity-list { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--space-3); grid-template-columns: 1fr; }
-  @media (min-width: 600px) { .activity-list { grid-template-columns: 1fr 1fr; } }
-  @media (min-width: 1000px) { .activity-list { grid-template-columns: 1fr 1fr 1fr; } }
-  .activity-card__desc { color: var(--ink-2); font-size: var(--step--1); }
+  @media (min-width: 900px) { .dest-grid { grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: clamp(1rem, 2vw, 2rem); } .dest-about { grid-column: 1 / span 7; } .facts { grid-column: 9 / span 4; } }
+
+  /* Below the hero at landing: skipped by style and layout until it nears the viewport, so the window
+     flight's swap does not pay for fifteen activity rows. */
+  .dest-acts { padding-block: clamp(2rem, 5vw, 4rem) clamp(4rem, 8vw, 7rem); scroll-margin-top: var(--header-h); content-visibility: auto; contain-intrinsic-size: auto 2400px; }
+  .dest-next { content-visibility: auto; contain-intrinsic-size: auto 240px; }
+  /* While a window lands, nothing below the fold is laid out at all: the first layout of the new page
+     happens inside the flight's frames. The section joins the page when the flight ends. */
+  :global(html[data-window-flight='open']) .dest-acts, :global(html[data-window-flight='open']) .dest-next { content-visibility: hidden; }
+  .dest-acts__grid { display: grid; gap: var(--space-4); grid-template-columns: 1fr; align-items: start; }
+  .dest-acts__head { margin-bottom: var(--space-4); max-width: 46rem; }
+  .dest-acts__head h2 { margin-top: 0.6rem; }
+  .dest-acts__note { margin-top: var(--space-2); color: var(--ink-3); font-size: var(--step--1); max-width: 58ch; }
+  .dest-acts__mobile-trip { display: inline-flex; gap: 0.4rem; margin-top: var(--space-2); font-size: var(--step--1); text-decoration: none; border-bottom: 1px solid var(--ink); padding-bottom: 0.15rem; }
+  .dest-acts__none { margin-top: var(--space-2); }
+  .dest-acts__nojs { display: none; margin-top: var(--space-3); color: var(--ink-3); font-size: var(--step--1); }
+  .dest-acts__aside { display: none; }
+  .sheet__hint { color: var(--ink-3); font-size: var(--step--1); padding-top: var(--space-2); }
+  @media (min-width: 1100px) {
+    .dest-acts__grid { grid-template-columns: minmax(0, 1fr) 20rem; column-gap: clamp(2rem, 4vw, 4rem); }
+    .dest-acts__aside { display: block; position: sticky; top: calc(var(--header-h) + 1.5rem); max-height: calc(100svh - var(--header-h) - 3rem); overflow: auto; }
+    .dest-acts__mobile-trip { display: none; }
+  }
+
+  .dest-next { padding-bottom: var(--space-4); }
+  .dest-next__row { display: grid; grid-template-columns: 1fr; border-top: 1px solid var(--ink); }
+  .dest-next__link { display: grid; gap: 0.3rem; padding: var(--space-3) 0; text-decoration: none; border-bottom: 1px solid var(--rule); }
+  .dest-next__title { font-family: var(--font-display); font-size: var(--step-2); font-variation-settings: 'opsz' 48; line-height: 1.1; transition: transform var(--dur) var(--ease-out); }
+  .dest-next__link:hover .dest-next__title { transform: translateX(4px); }
+  @media (min-width: 900px) { .dest-next__row { grid-template-columns: repeat(3, 1fr); } .dest-next__link { border-bottom: 0; padding-right: var(--space-3); } .dest-next__link + .dest-next__link { border-left: 1px solid var(--rule); padding-left: var(--space-3); } }
 </style>

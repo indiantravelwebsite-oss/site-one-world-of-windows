@@ -1,46 +1,83 @@
 ---
 import Base from '../layouts/Base.astro';
-import { listDestinations } from '../lib/catalogue';
+import ActivityRow from '../components/ActivityRow.astro';
+import { listAllActivities, listDestinations } from '../lib/catalogue';
+import { THEMES, themesOf, type ThemeKey } from '../lib/activity';
 
-const destinations = await listDestinations();
-const byCategory = new Map<string, typeof destinations>();
-for (const d of destinations) {
-  for (const c of d.categories ?? []) {
-    const key = c.trim();
-    if (!key) continue;
-    if (!byCategory.has(key)) byCategory.set(key, []);
-    byCategory.get(key)!.push(d);
-  }
+const [activities, destinations] = await Promise.all([listAllActivities(), listDestinations()]);
+const dest = new Map(destinations.map((d) => [d.slug, d]));
+const live = activities.filter((a) => dest.has(a.destination_id));
+const byTheme = new Map<ThemeKey, typeof live>(THEMES.map((t) => [t.key, []]));
+for (const a of live) for (const k of themesOf(a.name)) byTheme.get(k)!.push(a);
+
+const requested = Astro.url.searchParams.get('theme') as ThemeKey | null;
+const theme = THEMES.find((t) => t.key === requested) ?? null;
+const PREVIEW = 6;
+
+// One activity per place first, so a theme's opening rows show its range of places, not one country.
+function spread(list: typeof live) {
+  const seen = new Set<string>();
+  const first = list.filter((a) => (seen.has(a.destination_id) ? false : (seen.add(a.destination_id), true)));
+  const rest = list.filter((a) => !first.includes(a));
+  return [...first, ...rest];
 }
-const categories = [...byCategory.entries()].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
+const sections = THEMES.map((t) => {
+  const list = byTheme.get(t.key)!;
+  return { ...t, count: list.length, places: new Set(list.map((a) => a.destination_id)).size, items: spread(list) };
+}).filter((t) => t.count > 0);
+const shown = theme ? sections.filter((s) => s.key === theme.key) : sections;
 ---
-<Base title="Experiences" description="Interests from the catalogue, and the destinations where you can follow them.">
-  <section class="section">
+<Base title={theme ? `${theme.name} · Experiences` : 'Experiences'} description="Real activities from the catalogue, grouped by what you would be doing.">
+  <section class="xp" aria-labelledby="xp-title">
     <div class="wrap">
-      <p class="eyebrow">Experiences</p>
-      <h1>Start from the interest, not the map.</h1>
-      <p class="lede" style="margin-top:var(--space-2)">These are the interests the catalogue tags its destinations with. Each leads to the real activities listed there.</p>
-      <div class="cats">
-        {categories.map(([name, ds]) => (
-          <section class="cat" aria-labelledby={`cat-${name.replace(/\W+/g, '-').toLowerCase()}`}>
-            <h2 id={`cat-${name.replace(/\W+/g, '-').toLowerCase()}`} style="font-size:var(--step-2)">{name} <span class="label">{ds.length}</span></h2>
-            <ul>
-              {ds.map((d) => (<li><a href={`/destinations/${d.slug}#activities`}>{d.name}<span class="where">{d.country}</span></a></li>))}
-            </ul>
-          </section>
-        ))}
-      </div>
+      <header class="xp__head">
+        <p class="eyebrow">{theme ? <a href="/experiences">Experiences</a> : 'Experiences'}</p>
+        <h1 id="xp-title">{theme ? theme.name : 'Start from what you would be doing.'}</h1>
+        <p class="lede">{theme
+          ? `${theme.blurb} ${byTheme.get(theme.key)!.length} activities in ${new Set(byTheme.get(theme.key)!.map((a) => a.destination_id)).size} places.`
+          : `${live.length} activities from the catalogue, grouped by the words in their names. Some sit in more than one group; every one is also on its destination's page.`}</p>
+      </header>
+
+      <nav class="xp__themes" aria-label="Kinds of experience">
+        <ul role="list">
+          <li><a href="/experiences" aria-current={!theme ? 'page' : undefined}>All kinds</a></li>
+          {sections.map((s) => <li><a href={`/experiences?theme=${s.key}`} aria-current={theme?.key === s.key ? 'page' : undefined}>{s.name} <span class="xp__n">{s.count}</span></a></li>)}
+        </ul>
+      </nav>
+
+      {shown.map((s) => (
+        <section class="xp__theme" aria-labelledby={`t-${s.key}`}>
+          <header class="xp__theme-head">
+            <h2 id={`t-${s.key}`}>{theme ? 'Every activity' : s.name}</h2>
+            {!theme && <p>{s.blurb} <span class="xp__meta">{s.count} activities · {s.places} places</span></p>}
+          </header>
+          <ul class="acts" role="list">
+            {(theme ? s.items : s.items.slice(0, PREVIEW)).map((a) => <ActivityRow activity={a} destination={dest.get(a.destination_id)!} showPlace headingLevel="h3" details={false} idSuffix={s.key} />)}
+          </ul>
+          {!theme && s.count > PREVIEW && <a class="xp__all" href={`/experiences?theme=${s.key}`}>All {s.count} in {s.name.toLowerCase()} <span aria-hidden="true">→</span></a>}
+        </section>
+      ))}
+      <p class="xp__nojs" data-nojs hidden>Adding activities to My Trip needs JavaScript. Every activity can still be read here.</p>
     </div>
   </section>
 </Base>
 
 <style>
-  .cats { margin-top: var(--space-5); display: grid; gap: var(--space-4); grid-template-columns: 1fr; }
-  @media (min-width: 700px) { .cats { grid-template-columns: 1fr 1fr; } }
-  @media (min-width: 1100px) { .cats { grid-template-columns: 1fr 1fr 1fr; } }
-  .cat { border-top: 1px solid var(--rule); padding-top: var(--space-2); }
-  .cat ul { list-style: none; padding: 0; margin: var(--space-2) 0 0; display: grid; gap: 0.3rem; }
-  .cat li a { text-decoration: none; display: flex; justify-content: space-between; gap: 1rem; padding: 0.3rem 0; border-bottom: 1px solid var(--rule-soft); }
-  .cat li a:hover { border-bottom-color: var(--ink); }
-  .where { color: var(--ink-3); font-size: var(--step--1); }
+  .xp { padding-block: clamp(2.5rem, 6vw, 5rem) var(--space-5); }
+  .xp__head { max-width: 50rem; }
+  .xp__head h1 { margin-top: 0.5rem; max-width: 15ch; }
+  .xp__head .lede { margin-top: var(--space-2); max-width: 48ch; }
+  .xp__themes { position: sticky; top: var(--header-h); z-index: 5; margin: var(--space-4) calc(-1 * var(--gutter)) 0; padding: 0.6rem var(--gutter); background: color-mix(in srgb, var(--paper) 94%, transparent); border-bottom: 1px solid var(--rule-soft); overflow-x: auto; scrollbar-width: none; }
+  .xp__themes ul { list-style: none; padding: 0; margin: 0; display: flex; gap: 0.4rem; width: max-content; }
+  .xp__themes a { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.5rem; padding: 0.35rem 0.85rem; border: 1px solid var(--rule); border-radius: 999px; text-decoration: none; font-size: var(--step--1); white-space: nowrap; }
+  .xp__themes a:hover { border-color: var(--ink); }
+  .xp__themes a[aria-current='page'] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .xp__n { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+  .xp__themes a[aria-current='page'] .xp__n { color: color-mix(in srgb, var(--paper) 70%, transparent); }
+  .xp__theme { margin-top: clamp(3rem, 7vw, 5.5rem); }
+  .xp__theme-head { display: grid; gap: 0.5rem; margin-bottom: var(--space-3); max-width: 48rem; }
+  .xp__theme-head p { color: var(--ink-2); }
+  .xp__meta { display: block; color: var(--ink-3); font-size: var(--step--1); margin-top: 0.2rem; }
+  .xp__all { display: inline-block; margin-top: var(--space-3); text-decoration: none; border-bottom: 1px solid var(--ink); padding-bottom: 0.15rem; font-size: var(--step--1); }
+  .xp__nojs { display: none; margin-top: var(--space-3); color: var(--ink-3); }
 </style>

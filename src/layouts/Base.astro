@@ -4,6 +4,7 @@ import '@fontsource-variable/fraunces/full.css';
 import "@fontsource-variable/fraunces/full-italic.css";
 import '@fontsource-variable/instrument-sans';
 import '../styles/global.css';
+import '../styles/journey.css';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import { BRAND } from '../config/brand';
@@ -25,6 +26,7 @@ const { title, description = BRAND.tagline } = Astro.props;
     <meta name="theme-color" content="#f4f0e8" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <ClientRouter />
+    <noscript><style>[data-js-only] { display: none !important; } [data-nojs][hidden], [data-nojs] { display: block !important; }</style></noscript>
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
@@ -33,11 +35,24 @@ const { title, description = BRAND.tagline } = Astro.props;
       <slot />
     </main>
     <Footer />
+    <p class="visually-hidden" aria-live="polite" data-announce></p>
     <script>
       import { syncTripUI } from '../scripts/trip';
+      import { renderSheets } from '../scripts/trip-sheet';
       import '../scripts/window-open';
-      document.addEventListener('astro:page-load', syncTripUI);
-      window.addEventListener('trip:change', syncTripUI);
+      import '../scripts/add-to-trip';
+      import '../scripts/reveal';
+      // Sheets near the top of the page (My Trip, the builder) are drawn at once; elsewhere they sit below
+      // the fold, so they are drawn when the browser is idle and stay off the page swap's critical path.
+      let idle = 0;
+      document.addEventListener('astro:page-load', () => {
+        syncTripUI();
+        if (document.querySelector('[data-builder], [data-mytrip]')) return renderSheets(false);
+        const ric = window.requestIdleCallback ?? ((fn: () => void) => window.setTimeout(fn, 200));
+        idle = ric(() => renderSheets(false), { timeout: 600 } as IdleRequestOptions) as number;
+      });
+      document.addEventListener('astro:before-swap', () => { (window.cancelIdleCallback ?? window.clearTimeout)(idle); });
+      window.addEventListener('trip:change', () => { syncTripUI(); renderSheets(true); });
     </script>
   </body>
 </html>

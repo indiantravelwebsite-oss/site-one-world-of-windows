@@ -6,6 +6,7 @@
 import { DATABASE_URL } from 'astro:env/server';
 import destinationsSnapshot from '../data/destinations.snapshot.json';
 import activitiesSnapshot from '../data/activities.snapshot.json';
+import { priceLabel } from './activity';
 
 export type Destination = {
   id: string;
@@ -50,8 +51,9 @@ async function sql(): Promise<Sql | null> {
   return sqlClient;
 }
 
+const allSnapshotActivities = activitiesSnapshot as Activity[];
 const snapshotDestinations = (destinationsSnapshot as Destination[]).filter((d) => d.is_active);
-const snapshotActivities = (activitiesSnapshot as Activity[]).filter((a) => a.is_active);
+const snapshotActivities = allSnapshotActivities.filter((a) => a.is_active);
 
 export async function listDestinations(): Promise<Destination[]> {
   const db = await sql();
@@ -111,6 +113,28 @@ export async function getActivitiesByIds(ids: string[]): Promise<Activity[]> {
   return snapshotActivities.filter((a) => set.has(a.id));
 }
 
+/** Activities by id whatever their state, so callers can tell an inactive row from a missing one. */
+export async function getActivitiesByIdsAnyState(ids: string[]): Promise<Activity[]> {
+  if (!ids.length) return [];
+  const db = await sql();
+  if (db) {
+    const rows = await db`select * from activities where id = any(${ids})`;
+    return rows as Activity[];
+  }
+  const set = new Set(ids);
+  return allSnapshotActivities.filter((a) => set.has(a.id));
+}
+
+/** Every active activity, for the experiences page. */
+export async function listAllActivities(): Promise<Activity[]> {
+  const db = await sql();
+  if (db) {
+    const rows = await db`select * from activities where is_active order by destination_id, name`;
+    return rows as Activity[];
+  }
+  return [...snapshotActivities].sort((a, b) => a.destination_id.localeCompare(b.destination_id) || a.name.localeCompare(b.name));
+}
+
 /** Activity counts per destination slug, for index pages. */
 export async function activityCounts(): Promise<Map<string, number>> {
   const db = await sql();
@@ -135,14 +159,9 @@ function sortActivities(a: Activity, b: Activity) {
   return a.name.localeCompare(b.name);
 }
 
+/** Kept for older imports: an honest starting-price label (see src/lib/activity.ts). */
 export function formatPrice(price: string | number, currency: string): string {
-  const n = Number(price);
-  if (!Number.isFinite(n) || n <= 0) return 'Free entry';
-  try {
-    return new Intl.NumberFormat('en-IN', { style: 'currency', currency, maximumFractionDigits: 0 }).format(n);
-  } catch {
-    return `${currency} ${n.toLocaleString('en-IN')}`;
-  }
+  return priceLabel(price, currency).text;
 }
 
 export function dataSource(): 'neon' | 'snapshot' {
