@@ -129,3 +129,27 @@
 - Why: skipping the cross-fade left blank paper whenever the page arrived quickly; the photograph as its own view-transition group stays live above a cross-fade between two real compositions; transforms remove per-frame layout and paint
 - Rejected: a cloned copy of the wall faded by script (duplicate images to decode), continuous per-frame retargeting (a bend and speed change at the swap), width and height animation (layout and paint every frame)
 - Rests on: docs/05-window-transition-polish.md; traces in docs/screenshots/transition-polish/traces/
+
+## 2026-12-06 · Back starts its return at the route swap, from the window's rectangle remembered at the click
+- Decided by: Claude (default)
+- Why: the homepage rebuild (ScrollTrigger pin, Draggable, styles) held the return 110–175 ms on desktop and 420–470 ms on a phone at 4× CPU; the rectangle is exact whenever the viewport and the restored scroll match the click
+- Rejected: making the rebuild faster only (still on the critical path); starting from a guessed rectangle (lands in the wrong place after a resize)
+- Rests on: docs/06-back-and-crossfade.md
+
+## 2026-12-06 · With the wall at rest, the wall timeline is built after the photograph lands
+- Decided by: Claude (default)
+- Why: at rest the server-rendered wall already is the final picture; building it during the return cost a 200 ms frame at 4× CPU in the middle of the movement
+- Rejected: building at idle during the flight (idle periods are short while the photograph moves)
+- Rests on: docs/06-back-and-crossfade.md
+
+## 2026-12-06 · The root cross-fade is short and sequenced per direction: 0.34 s forward, 0.26 s back
+- Decided by: Claude (default)
+- Why: the 0.5 s cross-fade showed the wall and the destination's title together; the destination's words now begin when the wall's fade is about three-quarters done, and on Back the wall fades in as the destination fades out
+- Rejected: no cross-fade (blank paper under the photograph); words starting after the fade completes (about 0.1 s of empty paper)
+- Rests on: docs/screenshots/back-and-crossfade/frames/
+
+## 2026-12-06 · In Firefox, window flights skip the view transition
+- Decided by: Claude (default)
+- Why: Firefox 159 drew the live photograph inside a view transition with torn frames (macOS) and blank frames (Linux) in CI; its fallback path, measured the same way, had neither
+- Rejected: keeping the cross-fade in Firefox (visible tearing); a scripted cross-fade with a cloned page (duplicate image decodes)
+- Rests on: CI artifacts of the browser workflow; docs/06-back-and-crossfade.md

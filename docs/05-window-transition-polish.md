@@ -64,7 +64,7 @@ The remaining long task on Back is the wall's own re-initialisation (ScrollTrigg
 
 ## Not verified
 
-- Safari and Firefox were not run: only Chrome is installed, and Safari automation needs an administrator setting. In browsers without view transitions, Astro's fallback has no animation for these pages, so the page swaps at once under the photograph (no cross-fade).
+- Since checked on CI in WebKit and Firefox, native and fallback: `docs/06-back-and-crossfade.md`. At the time of this report, Safari and Firefox were not run: only Chrome is installed, and Safari automation needs an administrator setting. In browsers without view transitions, Astro's fallback has no animation for these pages, so the page swaps at once under the photograph (no cross-fade).
 - No real phone; 4× CPU throttling is a simulation.
 
 ## Files
