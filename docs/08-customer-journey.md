@@ -63,9 +63,19 @@ Production build passes (`astro build`, Cloudflare adapter). All routes return 2
 | Tab order on Contact: name, country code, number, email, note; every input has a visible label | pass | pass | pass |
 | No JavaScript: activities readable, Add hidden, the dependency stated | pass | pass | pass |
 | No horizontal overflow at 390 px on My Trip, a long-named destination, Experiences, Destinations | pass | pass | pass |
-| A withdrawn activity (Viking Ship Museum, inactive in the catalogue) is named, blocks Continue, and can be removed | pass (390 walk, `SEL=bad`) | — | — |
+| A withdrawn activity (Viking Ship Museum, inactive in the catalogue) is named, blocks Continue, and can be removed | pass | pass (CI) | pass (CI) |
 
-The same walk and edge suites run in CI on every `review/**` push for WebKit and Firefox on macOS and Linux and for Chromium on Linux (`journey` job in `.github/workflows/browsers.yml`).
+The same suites run in CI on every `review/**` push (`.github/workflows/browsers.yml`). Run 47680147555 (the macOS jobs ran on the second attempt after GitHub could not allocate a runner):
+
+| CI job | Walk 1440 (four places) | Walk 390 (withdrawn activity removed, flexible dates, own flights) | Edge cases |
+|---|---|---|---|
+| WebKit, macOS | pass, 1 POST | pass, 1 POST | 12 of 12 |
+| WebKit, Linux | pass, 1 POST | pass, 1 POST | 12 of 12 |
+| Firefox, macOS | pass, 1 POST | pass, 1 POST | 12 of 12 |
+| Firefox, Linux | pass, 1 POST | pass, 1 POST | 12 of 12 |
+| Chromium, Linux | pass, 1 POST | pass, 1 POST | 12 of 12 |
+
+Window flight and Back in the same run, native view transitions and forced fallback, wall, carousel and phone: all pass in WebKit and Firefox on macOS and in Chromium and Firefox on Linux. On Linux, WebKitGTK's native wall case fails as it did on the approved build (software rendering stalls of 600–700 ms; docs/06); its other five cases pass. Firefox's one logged message in the carousel cases is its scroll-linked-effect warning.
 
 ### Server checks (`/api/enquiry`, preview build)
 
