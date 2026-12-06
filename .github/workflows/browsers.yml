@@ -75,8 +75,12 @@ jobs:
           (cd ../previous && nohup npx astro preview --port 4324 --host 127.0.0.1 > ../previous.log 2>&1 &)
           nohup npx astro preview --port 4323 --host 127.0.0.1 > preview.log 2>&1 &
           for p in 4323 4324; do for i in $(seq 1 60); do curl -sf http://127.0.0.1:$p/ > /dev/null && break; sleep 1; done; done
+          for p in 4323 4324; do echo "port $p: $(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:$p/)"; done
+          cat preview.log ../previous.log
       - name: Record both at normal speed and with 4x CPU throttling
         run: tests/browsers/compare.sh http://127.0.0.1:4324 http://127.0.0.1:4323 "previous" "this version" compare
+      - if: always()
+        run: tail -n 30 compare/*.err preview.log || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -84,3 +88,4 @@ jobs:
           path: |
             compare/*.mp4
             compare/*.json
+            compare/*.err
