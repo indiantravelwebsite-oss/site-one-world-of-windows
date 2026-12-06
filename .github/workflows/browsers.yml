@@ -1,0 +1,51 @@
+name: Window transition in WebKit and Firefox
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['review/**']
+
+jobs:
+  flow:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, browser: webkit }
+          - { os: macos-latest, browser: webkit }
+          - { os: ubuntu-latest, browser: firefox }
+          - { os: ubuntu-latest, browser: chromium }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Build (catalogue from the committed snapshot; no database credentials)
+        run: npx astro build
+      - name: Install the browser
+        run: |
+          npm i --no-save playwright@1.65.2
+          npx playwright install --with-deps ${{ matrix.browser }}
+      - name: Serve the build
+        run: |
+          nohup npx astro preview --port 4321 --host 127.0.0.1 > preview.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://127.0.0.1:4321/ > /dev/null && break; sleep 1; done
+      - name: Forward and Back, native view transitions and forced fallback
+        run: |
+          mkdir -p out
+          for mode in native fallback; do
+            for c in wall carousel phone; do
+              name=${{ matrix.browser }}-${{ matrix.os }}-$mode-$c
+              BROWSER=${{ matrix.browser }} BASE=http://127.0.0.1:4321 MODE=$mode CASE=$c OUT=out/$name \
+                node tests/browsers/flow.mjs > out/$name.json 2> out/$name.err || echo "failed: $name"
+              cat out/$name.json
+            done
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: flow-${{ matrix.browser }}-${{ matrix.os }}
+          path: out/

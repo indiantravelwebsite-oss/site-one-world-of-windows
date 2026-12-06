@@ -50,6 +50,8 @@ function bezier(x1: number, y1: number, x2: number, y2: number) {
 /** Leaves its window decisively, then settles long and precisely: no slow start, no overshoot. */
 const FLIGHT_EASE = bezier(0.32, 0, 0.12, 1);
 const HERO_SIZES = '(min-width: 900px) 88rem, 170vw';
+const RETURN_KEY = 'site1.window.return';
+type ReturnInfo = { slug: string; box: Box; y: number; vw: number; vh: number; rest: boolean };
 const reduce = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const fine = () => window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 const boxOf = (el: Element): Box => {
@@ -291,6 +293,14 @@ async function open(link: HTMLAnchorElement, keyboard: boolean) {
   const img = link.querySelector<HTMLImageElement>('img');
   if (!item || !pic || !img || !img.complete || !img.naturalWidth) return void navigate(link.href);
 
+  // Remember exactly where this window is, so Back can start its return before the homepage rebuilds.
+  try {
+    sessionStorage.setItem(RETURN_KEY, JSON.stringify({
+      slug: link.dataset.windowLink, box: boxOf(pic), y: Math.round(scrollY), vw: innerWidth, vh: innerHeight,
+      rest: !!document.querySelector('[data-wall].is-rest'),
+    }));
+  } catch {}
+
   // 1. Acknowledge at once, on the original window.
   pic.classList.add('is-lifting');
   prefetchSharp(link);
@@ -327,6 +337,7 @@ async function open(link: HTMLAnchorElement, keyboard: boolean) {
   f.track(gsap.to(words, { opacity: 0, duration: 0.2, ease: 'power1.out' }));
 
   // 5. One movement, one ease. Words and the rest of the page are scheduled when the page arrives.
+  performance.mark('window:fly');
   f.tl.to(f.p, { t: 1, duration: TRAVEL, ease: FLIGHT_EASE, onUpdate: () => f.frame() }, 0);
   f.tl.call(() => { f.arrived = true; if (f.swapped) land(f); }, [], TRAVEL);
   f.tl.play();
@@ -368,7 +379,9 @@ function arriveOpen(f: Flight) {
   f.retarget(boxOf(heroPic));
   // Words begin in the latter part of the movement, or at once if the page arrived late.
   const now = f.tl.time();
-  f.tl.to(text, { opacity: 1, y: 0, duration: 0.42, stagger: 0.06, ease: 'power2.out', clearProps: 'opacity,transform' }, Math.max(now + 0.02, TRAVEL * 0.32));
+  // Words begin once the wall has mostly gone (its cross-fade lasts 0.34 s from the swap), so the two
+  // compositions never show at full strength together.
+  f.tl.to(text, { opacity: 1, y: 0, duration: 0.42, stagger: 0.06, ease: 'power2.out', clearProps: 'opacity,transform' }, Math.max(now + 0.22, TRAVEL * 0.34));
   f.tl.to(rest, { opacity: 1, duration: 0.45, ease: 'none', clearProps: 'opacity' }, Math.max(now + 0.1, TRAVEL * 0.62));
   if (f.arrived) land(f);
 }
@@ -407,66 +420,116 @@ function leaveForReturn(heroPic: HTMLElement, heroImg: HTMLImageElement) {
 function arriveReturn(f: Flight) {
   f.swapped = true;
   document.documentElement.setAttribute('data-window-flight', 'return');
-  // The homepage stays hidden until its scroll and carousel offset are restored (wall:ready).
   const page = [...document.querySelectorAll('main, .site-footer')];
-  gsap.set(page, { opacity: 0 });
-  clearLater(f, page, 'opacity');
-  // If the wall never reports ready, return anyway rather than hang.
-  f.track(gsap.delayedCall(0.6, () => f.alive && returnHome(f)));
-}
-
-function returnHome(f: Flight) {
-  if (!f.alive || f.returning) return;
-  f.returning = true;
-  const page = [...document.querySelectorAll('main, .site-footer')];
-  const item = document.querySelector<HTMLElement>(`[data-wall-item][data-slug="${f.slug}"]`);
-  const pic = item?.querySelector<HTMLElement>('.wall__pic');
-  const cardImg = pic?.querySelector<HTMLImageElement>('img');
-  const card = pic ? boxOf(pic) : null;
-  const visible =
-    !!card && !!item && card.w > 0 && getComputedStyle(item).visibility !== 'hidden' &&
-    card.x > -card.w * 0.25 && card.x + card.w < innerWidth + card.w * 0.25 &&
-    card.y > headerHeight() - 4 && card.y + card.h < innerHeight + card.h * 0.25;
-
-  if (!visible || !item || !card || !cardImg) {
-    // Restrained fallback: the photograph fades where it is while the homepage returns.
-    f.track(gsap.to(page, { opacity: 1, duration: 0.36, ease: 'power1.out', clearProps: 'opacity' }));
-    f.track(gsap.to(f.photo.el, { opacity: 0, duration: 0.3, ease: 'power1.out', onComplete: end }));
+  let info: ReturnInfo | null = null;
+  try { info = JSON.parse(sessionStorage.getItem(RETURN_KEY) || 'null'); } catch {}
+  // The window's rectangle is known exactly when the viewport and the restored scroll match the moment
+  // of the click: the return can start now, without waiting for the homepage to rebuild.
+  const known = !!info && info.slug === f.slug && info.vw === innerWidth && info.vh === innerHeight && Math.abs(scrollY - info.y) < 2;
+  if (known && info!.rest && info!.y < 2) {
+    // Wall at rest: the CSS wall already is the final picture. Show it now; build the wall after landing.
+    document.documentElement.dataset.wallDefer = '1';
+    f.restore.push(() => document.dispatchEvent(new CustomEvent('window:returned')));
+    beginReturn(f, info!.box, true);
     return;
   }
+  // Otherwise the homepage appears once its scroll and carousel offset are restored (wall:ready).
+  gsap.set(page, { opacity: 0 });
+  clearLater(f, page, 'opacity');
+  if (known) beginReturn(f, info!.box, false);
+  // If the wall never reports ready, return anyway rather than hang.
+  else f.track(gsap.delayedCall(0.6, () => f.alive && returnHome(f)));
+}
 
-  // Words the photograph will pass over wait until it has cleared them; other windows return now.
+type Held = { el: Element; box: Box; out: boolean };
+const heldWords = new WeakMap<Flight, Held[]>();
+
+/** Words the photograph will pass over stay hidden until it has cleared them. */
+function holdWords(f: Flight) {
   const words = [...document.querySelectorAll('.wall__copy > *, .wall__head > *')]
     .map((el) => ({ el, box: boxOf(el), out: false }))
     .filter((w) => w.box.w > 0 && w.box.h > 0);
   words.forEach((w) => gsap.set(w.el, { opacity: 0 }));
   clearLater(f, words.map((w) => w.el), 'opacity');
+  heldWords.set(f, words);
+}
+function releaseCleared(f: Flight, now: Box) {
+  for (const w of heldWords.get(f) ?? []) {
+    if (w.out || hits(now, w.box, 10)) continue;
+    w.out = true;
+    f.track(gsap.to(w.el, { opacity: 1, duration: 0.3, ease: 'power1.out', clearProps: 'opacity' }));
+  }
+}
+
+/** The return movement, started as soon as the window's rectangle is known. */
+function beginReturn(f: Flight, target: Box, revealNow: boolean) {
+  if (!f.alive || f.returning) return;
+  f.returning = true;
+  const page = [...document.querySelectorAll('main, .site-footer')];
+  const item = document.querySelector<HTMLElement>(`[data-wall-item][data-slug="${f.slug}"]`);
+  if (!item) return void fadeOut(f, page);
   item.classList.add('is-away');
   f.restore.push(() => item.classList.remove('is-away'));
-  f.track(gsap.to(page, { opacity: 1, duration: 0.3, ease: 'power1.out', clearProps: 'opacity' }));
-
-  f.target = card;
+  if (revealNow) {
+    holdWords(f);
+    // The destination's cross-fade lasts 0.26 s; the wall comes in as it goes, not over it.
+    f.track(gsap.fromTo(page, { opacity: 0 }, { opacity: 1, duration: 0.3, delay: 0.12, ease: 'power1.out', clearProps: 'opacity' }));
+  }
+  performance.mark('window:return');
+  f.target = target;
   f.p.t = 0;
   f.tl.to(f.p, {
     t: 1, duration: RETURN, ease: FLIGHT_EASE,
-    onUpdate: () => {
-      f.frame();
-      const now = mix(f.start, f.target, f.p.t);
-      for (const w of words) {
-        if (w.out || hits(now, w.box, 10)) continue;
-        w.out = true;
-        f.track(gsap.to(w.el, { opacity: 1, duration: 0.3, ease: 'power1.out', clearProps: 'opacity' }));
-      }
-    },
+    onUpdate: () => { f.frame(); releaseCleared(f, mix(f.start, f.targetAt(f.p.t), f.p.t)); },
   }, 0);
   f.tl.call(async () => {
-    await decoded(cardImg, 1500);
+    const cardImg = item.querySelector<HTMLImageElement>('.wall__pic img');
+    if (cardImg) await decoded(cardImg, 1500);
     if (!f.alive) return;
     item.classList.remove('is-away');
-    words.forEach((w) => { if (!w.out) gsap.to(w.el, { opacity: 1, duration: 0.25, clearProps: 'opacity' }); });
-    f.track(gsap.to(f.photo.el, { opacity: 0, duration: 0.16, ease: 'none', onComplete: () => { if (flight === f) end(); } }));
+    for (const w of heldWords.get(f) ?? []) if (!w.out) gsap.to(w.el, { opacity: 1, duration: 0.25, clearProps: 'opacity' });
+    f.track(gsap.to(f.photo.el, {
+      opacity: 0, duration: 0.16, ease: 'none',
+      onComplete: () => { if (flight === f) end(); document.dispatchEvent(new CustomEvent('window:returned')); },
+    }));
   }, [], RETURN);
   f.tl.play();
+}
+
+/** The homepage has restored scroll and carousel offset: correct the target if needed and show it. */
+function wallReady(f: Flight) {
+  if (!f.returning) return returnHome(f);
+  const pic = document.querySelector(`[data-wall-item][data-slug="${f.slug}"] .wall__pic`);
+  if (pic) f.retarget(boxOf(pic));
+  if (!heldWords.has(f)) {
+    holdWords(f);
+    const page = [...document.querySelectorAll('main, .site-footer')];
+    f.track(gsap.to(page, { opacity: 1, duration: 0.3, ease: 'power1.out', clearProps: 'opacity' }));
+  }
+}
+
+function fadeOut(f: Flight, page: Element[]) {
+  // Restrained fallback: the photograph fades where it is while the homepage returns.
+  f.track(gsap.to(page, { opacity: 1, duration: 0.36, ease: 'power1.out', clearProps: 'opacity' }));
+  f.track(gsap.to(f.photo.el, { opacity: 0, duration: 0.3, ease: 'power1.out', onComplete: end }));
+}
+
+/** Without a remembered rectangle: find the window after the homepage is ready, or fade. */
+function returnHome(f: Flight) {
+  if (!f.alive || f.returning) return;
+  const page = [...document.querySelectorAll('main, .site-footer')];
+  const item = document.querySelector<HTMLElement>(`[data-wall-item][data-slug="${f.slug}"]`);
+  const pic = item?.querySelector<HTMLElement>('.wall__pic');
+  const card = pic ? boxOf(pic) : null;
+  const visible =
+    !!card && !!item && card.w > 0 && getComputedStyle(item).visibility !== 'hidden' &&
+    card.x > -card.w * 0.25 && card.x + card.w < innerWidth + card.w * 0.25 &&
+    card.y > headerHeight() - 4 && card.y + card.h < innerHeight + card.h * 0.25;
+  if (!visible || !card) {
+    f.returning = true;
+    return fadeOut(f, page);
+  }
+  beginReturn(f, card, true);
 }
 
 /* ---------- Router and input hooks ---------- */
@@ -545,7 +608,7 @@ document.documentElement.addEventListener('focusin', onIntent);
 document.addEventListener('astro:before-preparation', onPrepare);
 document.addEventListener('astro:after-swap', onAfterSwap);
 document.addEventListener('wall:ready', () => {
-  if (flight?.kind === 'return' && flight.swapped) returnHome(flight);
+  if (flight?.kind === 'return' && flight.swapped) wallReady(flight);
 });
 window.addEventListener('pageshow', (e) => {
   if (e.persisted) abort();

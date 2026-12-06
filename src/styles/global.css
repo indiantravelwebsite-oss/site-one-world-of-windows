@@ -191,12 +191,15 @@ p + p { margin-top: 1em; }
 ::view-transition-group(window-flight) { animation: none; }
 ::view-transition-old(window-flight) { display: none; }
 ::view-transition-new(window-flight) { animation: none; }
-/* During a window flight the page beneath cross-fades slowly enough that the wall is still there
-   as the destination's words begin to arrive. */
+/* During a window flight the page beneath cross-fades in sequence with the words: the outgoing page
+   is mostly gone before the incoming words or wall arrive, so two compositions never show at full
+   strength together. */
 @keyframes window-page-out { to { opacity: 0; } }
 @keyframes window-page-in { from { opacity: 0; } }
-html[data-window-flight]::view-transition-old(root) { animation: window-page-out 500ms cubic-bezier(0.4, 0, 0.6, 1) both; }
-html[data-window-flight]::view-transition-new(root) { animation: window-page-in 500ms cubic-bezier(0.4, 0, 0.6, 1) both; }
+html[data-window-flight='open']::view-transition-old(root) { animation: window-page-out 340ms cubic-bezier(0.4, 0, 0.2, 1) both; }
+html[data-window-flight='open']::view-transition-new(root) { animation: window-page-in 340ms cubic-bezier(0.4, 0, 0.2, 1) both; }
+html[data-window-flight='return']::view-transition-old(root) { animation: window-page-out 260ms cubic-bezier(0.4, 0, 0.2, 1) both; }
+html[data-window-flight='return']::view-transition-new(root) { animation: window-page-in 260ms cubic-bezier(0.4, 0, 0.2, 1) both; }
 /* While the photograph lands, the hero frame waits; its rule and matte arrive as it settles. */
 .dest-hero .window__frame { transition: border-color 320ms var(--ease-out), background-color 320ms var(--ease-out); }
 html.is-window-landing .dest-hero .window__frame { border-color: transparent; background-color: transparent; }

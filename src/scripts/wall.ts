@@ -106,6 +106,7 @@ function init() {
   const header = document.querySelector<HTMLElement>('.site-header');
   const headerH = header ? header.getBoundingClientRect().height : 64;
 
+  performance.mark('wall:measure');
   // 1. Measure the wall as CSS drew it.
   const stageBox = stage.getBoundingClientRect();
   const W = stageBox.width;
@@ -130,6 +131,7 @@ function init() {
     cleanup.push(() => (idle ? (window as Window & { cancelIdleCallback: (h: number) => void }).cancelIdleCallback(handle) : window.clearTimeout(handle)));
   }
 
+  performance.mark('wall:geometry');
   // 2. Carousel geometry.
   gsap.set(head, { autoAlpha: 0 }); // measurable, still hidden
   const headBox = head.getBoundingClientRect();
@@ -169,6 +171,7 @@ function init() {
   root.classList.add('is-live', 'is-rest');
 
   ctx = gsap.context(() => {
+    performance.mark('wall:start-state');
     // 3. Start state: every window at its wall rectangle (hidden ones wait at their carousel slot).
     items.forEach((el, i) => {
       const from = wall[i] ?? carousel[i];
@@ -178,6 +181,7 @@ function init() {
     gsap.set(more, { x: moreBox.x, y: moreBox.y, width: moreBox.w, height: moreBox.h, autoAlpha: 0 });
     gsap.set(track, { x: 0 });
 
+    performance.mark('wall:timeline');
     // 4. The gathering timeline (duration 1).
     const tl = gsap.timeline({ paused: true, defaults: { overwrite: false } });
     const COPY_OUT = 0.26;
@@ -233,6 +237,7 @@ function init() {
     tl.to(more, { autoAlpha: 1, duration: 0.1, ease: 'none' }, HEAD_IN + 0.02);
     tl.set({}, {}, 1);
 
+    performance.mark('wall:carousel');
     // 5. Carousel behaviour, live only when settled.
     let live = false;
     let dragged = false;
@@ -259,7 +264,11 @@ function init() {
     };
     const page = () => Math.max(1, Math.floor((W - padL) / pitch)) * pitch;
 
-    drag = Draggable.create(track, {
+    // Drag is created off the critical path: at idle, or at the first press on the carousel,
+    // whichever comes first (a press creates it before the press reaches the track).
+    const makeDrag = () => {
+      if (drag || !root.isConnected) return;
+      drag = Draggable.create(track, {
       type: 'x',
       bounds: { minX, maxX: 0 },
       inertia: true,
@@ -275,8 +284,19 @@ function init() {
       onDrag: updateControls,
       onThrowUpdate: updateControls,
       onThrowComplete: updateControls,
-    })[0];
-    drag.disable();
+      })[0];
+      if (live) { drag.enable(); drag.update(); } else drag.disable();
+    };
+    {
+      const idle = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
+      const handle = idle ? idle(makeDrag, { timeout: 600 }) : window.setTimeout(makeDrag, 300);
+      viewport.addEventListener('pointerdown', makeDrag, { capture: true, once: true });
+      cleanup.push(() => {
+        if (idle) (window as Window & { cancelIdleCallback: (h: number) => void }).cancelIdleCallback(handle);
+        else window.clearTimeout(handle);
+        viewport.removeEventListener('pointerdown', makeDrag, { capture: true });
+      });
+    }
 
     const setLive = (on: boolean) => {
       if (on === live) return;
@@ -343,6 +363,7 @@ function init() {
       viewport.removeEventListener('wheel', onWheel);
     });
 
+    performance.mark('wall:scroll');
     // 6. Scroll control.
     const pinLength = () => H * (reduce ? 0.45 : mobile ? 1.05 : 1.6);
     if (reduce) {
@@ -372,8 +393,7 @@ function init() {
         anticipatePin: 1,
       });
       // Arriving mid-page (Back, or a reload further down) shows the matching state at once
-      // instead of replaying the gathering from the top.
-      st.refresh();
+      // instead of replaying the gathering from the top. (Creating the trigger already measured it.)
       if (st.progress > 0) {
         tl.progress(st.progress);
         st.getTween?.()?.progress(1);
@@ -432,9 +452,25 @@ document.addEventListener('astro:before-preparation', (e) => {
   const track = document.querySelector<HTMLElement>('[data-wall-track]');
   if (track) sessionStorage.setItem(SAVED_X, String(Math.round(new DOMMatrix(getComputedStyle(track).transform).m41)));
 });
-document.addEventListener('astro:page-load', () => {
+function start() {
+  performance.mark('wall:begin');
   init();
+  performance.mark('wall:end');
   document.dispatchEvent(new CustomEvent('wall:ready'));
+}
+document.addEventListener('astro:page-load', () => {
+  // A photograph returning to the wall at rest asks for the wall to be built after it lands: the
+  // CSS wall already looks exactly like the built one, so nothing visible waits on this work.
+  const root = document.documentElement;
+  if (root.dataset.wallDefer && document.querySelector('[data-wall]')) {
+    delete root.dataset.wallDefer;
+    let done = false;
+    const go = () => { if (!done) { done = true; start(); } };
+    document.addEventListener('window:returned', go, { once: true });
+    window.setTimeout(go, 1500);
+    return;
+  }
+  start();
 });
 document.addEventListener('astro:before-swap', teardown);
 window.addEventListener('resize', onResize);
