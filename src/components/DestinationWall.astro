@@ -55,7 +55,9 @@ const vars = (i: (typeof items)[number]) =>
       <ul class="wall__track" id="wall-track" data-wall-track>
         {items.map((i) => (
           <li class="wall__item" data-wall-item data-slug={i.destination.slug} data-slot={i.slot} data-mobile={i.mobile ? 'true' : 'false'} data-tablet={i.tablet ? 'true' : 'false'} style={vars(i)}>
-            <a class="wall__win" href={`/destinations/${i.destination.slug}`} draggable="false" data-window-link={i.photo ? i.destination.slug : undefined}>
+            <a class="wall__win" href={`/destinations/${i.destination.slug}`} draggable="false" data-window-link={i.photo ? i.destination.slug : undefined}
+              data-dest-name={i.destination.name} data-dest-country={i.destination.country}
+              data-dest-lede={i.destination.tagline ?? i.destination.tag ?? undefined}>
               <span class="wall__pic" style={i.photo ? `background-image:url(${placeholder(i.photo)})` : undefined}>
                 {i.photo ? (
                   <picture>

@@ -9,13 +9,13 @@
 
 /* Follow your curiosity */
 .interests { display: grid; gap: var(--space-3); grid-template-columns: 1fr; }
-@media (min-width: 700px) { .interests { grid-template-columns: repeat(3, 1fr); } }
+@media (min-width: 700px) { .interests { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .interest { border-top: 1px solid var(--rule); padding-top: var(--space-2); }
 .interest h3 { font-size: var(--step-2); }
 .interest ul { list-style: none; padding: 0; margin: var(--space-2) 0 0; display: grid; gap: 0.4rem; }
 .interest li a { text-decoration: none; display: flex; justify-content: space-between; gap: 1rem; padding: 0.35rem 0; border-bottom: 1px solid var(--rule-soft); }
 .interest li a:hover { border-bottom-color: var(--ink); }
-.interest li .where { color: var(--ink-3); font-size: var(--step--1); white-space: nowrap; }
+.interest li .where { color: var(--ink-3); font-size: var(--step--1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 
 /* Make it yours */
 .make { display: grid; gap: var(--space-4); grid-template-columns: 1fr; align-items: center; }

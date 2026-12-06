@@ -123,3 +123,9 @@
 - Why: fixed positions either left the stage, covered the headline or covered a neighbour at some viewport; the script tries below, above, right and left, then the name alone, then a slim name tab along the visible photograph's lower edge
 - Rejected: a dark gradient label on the photograph
 - Rests on: placeCaptions() in src/scripts/wall.ts
+
+## 2026-12-06 · The window transition keeps the router's view transition and flies the photograph as its own transform-only layer
+- Decided by: Claude (default)
+- Why: skipping the cross-fade left blank paper whenever the page arrived quickly; the photograph as its own view-transition group stays live above a cross-fade between two real compositions; transforms remove per-frame layout and paint
+- Rejected: a cloned copy of the wall faded by script (duplicate images to decode), continuous per-frame retargeting (a bend and speed change at the swap), width and height animation (layout and paint every frame)
+- Rests on: docs/05-window-transition-polish.md; traces in docs/screenshots/transition-polish/traces/

@@ -118,9 +118,16 @@ function init() {
     return { x: b.left - stageBox.left, y: b.top - stageBox.top, w: b.width, h: b.height };
   });
 
+  // Measured with the wall, before anything is written, so it costs no extra layout.
+  const copyRect = copy.getBoundingClientRect();
+  const copyBox = { x: copyRect.left - stageBox.left, y: copyRect.top - stageBox.top, w: copyRect.width, h: copyRect.height };
+  // Hover captions are only needed once the visitor points at a window: place them when the
+  // browser is idle, so returning to this page (Back) does not wait on their measurements.
   {
-    const c = copy.getBoundingClientRect();
-    placeCaptions(items, wall, { x: c.left - stageBox.left, y: c.top - stageBox.top, w: c.width, h: c.height }, W, H);
+    const run = () => { if (root.isConnected) placeCaptions(items, wall, copyBox, W, H); };
+    const idle = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
+    const handle = idle ? idle(run, { timeout: 1200 }) : window.setTimeout(run, 200);
+    cleanup.push(() => (idle ? (window as Window & { cancelIdleCallback: (h: number) => void }).cancelIdleCallback(handle) : window.clearTimeout(handle)));
   }
 
   // 2. Carousel geometry.
@@ -178,13 +185,12 @@ function init() {
     tl.to(copy, { autoAlpha: 0, y: mobile ? -24 : -36, scale: 0.97, duration: COPY_OUT, ease: 'power1.in' }, 0);
 
     // Plan every path against every other window, the copy and the heading (see wall-schedule.ts).
-    const copyRect = copy.getBoundingClientRect();
     const t0 = performance.now();
-    const { plans, cost } = schedule({
+    const { plans, cost } = cachedSchedule({
       wall,
       carousel,
       stage: { w: W, h: H },
-      copy: { x: copyRect.left - stageBox.left, y: copyRect.top - stageBox.top, w: copyRect.width, h: copyRect.height },
+      copy: copyBox,
       copyUntil: COPY_OUT - 0.04,
       head: { x: 0, y: 0, w: W, h: headBox.bottom - stageBox.top + 8 },
       headFrom: HEAD_FROM,
@@ -375,6 +381,24 @@ function init() {
     }
     updateControls();
   }, root);
+}
+
+/**
+ * The planner's result depends only on the measured geometry, so it is kept for the session: a
+ * return to the homepage (Back) re-uses it instead of re-planning on the main thread.
+ */
+function cachedSchedule(input: Parameters<typeof schedule>[0]) {
+  const r = (b: Box | null) => (b ? `${Math.round(b.x)},${Math.round(b.y)},${Math.round(b.w)},${Math.round(b.h)}` : '-');
+  const key = `site1.plan:${input.stage.w}x${input.stage.h}:${input.wall.map(r).join(';')}|${input.carousel.map(r).join(';')}|${r(input.copy)}|${r(input.head)}`;
+  try {
+    const hit = sessionStorage.getItem(key);
+    if (hit) return JSON.parse(hit) as ReturnType<typeof schedule>;
+  } catch {}
+  const result = schedule(input);
+  try {
+    sessionStorage.setItem(key, JSON.stringify(result));
+  } catch {}
+  return result;
 }
 
 function teardown() {

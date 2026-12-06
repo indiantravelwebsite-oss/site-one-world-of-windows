@@ -15,13 +15,12 @@ interface Props {
   /** Force one orientation at every width. */
   variant?: 'auto' | 'landscape' | 'portrait';
   priority?: boolean;
-  transitionName?: string;
   /** Marks the destination hero, the landing place of the opening-window transition. */
   hero?: boolean;
   class?: string;
 }
 
-const { photo, sizes, sizesPortrait = '100vw', variant = 'auto', priority = false, transitionName, hero = false, class: className } = Astro.props;
+const { photo, sizes, sizesPortrait = '100vw', variant = 'auto', priority = false, hero = false, class: className } = Astro.props;
 const portraitMedia = variant === 'auto' ? '(max-width: 899px)' : undefined;
 const showPortrait = variant !== 'landscape';
 const showLandscape = variant !== 'portrait';
@@ -29,7 +28,7 @@ const fallbackVariant = variant === 'portrait' ? 'portrait' : 'landscape';
 const style = `object-position:${objectPosition(photo)}`;
 ---
 <div class:list={['window__pic', className]} style={`background-image:url(${placeholder(photo)})`} data-hero-pic={hero ? photo.slug : undefined}>
-  <picture transition:name={transitionName}>
+  <picture>
     {showPortrait && portraitMedia && (
       <>
         <source media={portraitMedia} type="image/avif" srcset={sourceSet(photo, 'portrait', 'avif')} sizes={sizesPortrait} />

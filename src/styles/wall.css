@@ -144,7 +144,8 @@
   .wall__win:hover .wall__pic::after { box-shadow: inset 0 0 0 1px rgb(20 25 30 / 0.28); }
 }
 .wall__win:focus-visible .wall__pic img { transform: scale(1.035); }
-/* The selected window leaves as a separate overlay; its place stays empty while it travels. */
+/* The selected window answers at once (a slight lift), then leaves as the travelling photograph. */
+.wall__pic.is-lifting { transform: scale(1.02); transition: transform 140ms var(--ease-out); z-index: 2; }
 .wall__item.is-away .wall__pic { visibility: hidden; }
 
 /* The closing tile of the carousel: every destination without a window, as plain links. */
