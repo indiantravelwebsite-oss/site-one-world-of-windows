@@ -1,0 +1,42 @@
+{
+ "video": "recorded with Playwright in headless Chrome, real time",
+ "marks": [
+  [
+   "5.9",
+   "wall"
+  ],
+  [
+   "6.7",
+   "open Türkiye window"
+  ],
+  [
+   "11.5",
+   "add two activities"
+  ],
+  [
+   "15.6",
+   "Back to the wall"
+  ],
+  [
+   "18.2",
+   "open Japan window"
+  ],
+  [
+   "24.9",
+   "My Trip"
+  ],
+  [
+   "28.9",
+   "builder"
+  ],
+  [
+   "62.4",
+   "review"
+  ],
+  [
+   "66.2",
+   "send"
+  ]
+ ],
+ "errors": []
+}

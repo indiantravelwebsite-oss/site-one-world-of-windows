@@ -1,0 +1,37 @@
+Per-frame log of the photograph's rectangle (tests/browsers/flow.mjs), Google Chrome 158 headless on this Mac, same session, three rounds per case.
+Columns: build, case, CPU throttle, forward: click → photograph moves (ms), worst frame gap (ms) | Back → photograph moves (ms), worst frame gap (ms), scroll and carousel restored, page errors.
+prev = approved transition build ccd0ff0; new = review/customer-journey.
+
+prev wall cpu1 fwd 130 100 | back 73 50 True 0
+prev wall cpu1 fwd 83 66 | back 60 50 True 0
+prev wall cpu1 fwd 81 67 | back 60 50 True 0
+prev phone cpu1 fwd 55 33 | back 72 50 True 0
+prev phone cpu1 fwd 62 17 | back 59 50 True 0
+prev phone cpu1 fwd 39 34 | back 62 50 True 0
+prev carousel cpu1 fwd 37 66 | back 85 50 True 0
+prev carousel cpu1 fwd 41 33 | back 89 50 True 0
+prev carousel cpu1 fwd 39 33 | back 72 50 True 0
+new wall cpu1 fwd 82 67 | back 67 33 True 0
+new wall cpu1 fwd 65 67 | back 58 33 True 0
+new wall cpu1 fwd 89 67 | back 54 34 True 0
+new phone cpu1 fwd 40 33 | back 64 33 True 0
+new phone cpu1 fwd 43 34 | back 64 34 True 0
+new phone cpu1 fwd 45 34 | back 68 34 True 0
+new carousel cpu1 fwd 42 34 | back 77 50 True 0
+new carousel cpu1 fwd 26 33 | back 77 50 True 0
+new carousel cpu1 fwd 26 33 | back 79 50 True 0
+
+prev phone cpu4 fwd 74 100 | back 120 166 True 0
+prev phone cpu4 fwd 114 117 | back 131 183 True 0
+prev phone cpu4 fwd 98 150 | back 152 166 True 0
+prev wall cpu4 fwd 161 133 | back 153 184 True 0
+prev wall cpu4 fwd 157 150 | back 171 183 True 0
+prev wall cpu4 fwd 167 134 | back 179 200 True 0
+new phone cpu4 fwd 82 117 | back 145 134 True 0
+new phone cpu4 fwd 82 100 | back 193 150 True 0
+new phone cpu4 fwd 68 117 | back 142 133 True 0
+new wall cpu4 fwd 117 117 | back 144 117 True 0
+new wall cpu4 fwd 122 117 | back 178 167 True 0
+new wall cpu4 fwd 127 116 | back 168 150 True 0
+
+Before the landing fix (activity section laid out during the flight), new phone cpu1 forward worst gap was 50 ms in three of three rounds.
