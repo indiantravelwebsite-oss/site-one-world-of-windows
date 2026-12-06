@@ -50,3 +50,37 @@ jobs:
         with:
           name: flow-${{ matrix.browser }}-${{ matrix.os }}
           path: out/
+
+  compare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Build this version
+        run: npm ci && npx astro build
+      - name: Build the previous version (first transition polish, 59a989f)
+        run: |
+          git worktree add ../previous 59a989f
+          cd ../previous && npm ci && npx astro build
+      - name: Install Chromium and serve both
+        run: |
+          npm i --no-save playwright@1.65.2
+          npx playwright install --with-deps chromium
+          sudo apt-get install -y ffmpeg fonts-dejavu-core > /dev/null
+          (cd ../previous && nohup npx astro preview --port 4324 --host 127.0.0.1 > ../previous.log 2>&1 &)
+          nohup npx astro preview --port 4323 --host 127.0.0.1 > preview.log 2>&1 &
+          for p in 4323 4324; do for i in $(seq 1 60); do curl -sf http://127.0.0.1:$p/ > /dev/null && break; sleep 1; done; done
+      - name: Record both at normal speed and with 4x CPU throttling
+        run: tests/browsers/compare.sh http://127.0.0.1:4324 http://127.0.0.1:4323 "previous" "this version" compare
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: compare-chromium
+          path: |
+            compare/*.mp4
+            compare/*.json

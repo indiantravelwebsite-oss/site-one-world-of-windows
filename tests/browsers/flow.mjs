@@ -10,6 +10,7 @@ const slug = E.CASE === 'carousel' ? 'bali' : phone ? 'greece' : 'turkey';
 const browser = await engine.launch(E.BROWSER === 'chromium' && E.CHROME ? { executablePath: E.CHROME } : {});
 const ctx = await browser.newContext({ viewport: vp, deviceScaleFactor: 1, hasTouch: phone, recordVideo: E.OUT ? { dir: E.OUT, size: vp } : undefined });
 const page = await ctx.newPage();
+const videoT0 = Date.now();
 const errors = [];
 page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
 page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') errors.push(m.type() + ': ' + m.text().slice(0, 200)); });
@@ -42,6 +43,7 @@ await page.evaluate(() => {
 });
 const card = await page.locator(`[data-wall-item][data-slug="${slug}"] .wall__pic`).boundingBox();
 const tClick = await page.evaluate(() => Math.round(performance.now() - window.__t0));
+const videoClick = (Date.now() - videoT0) / 1000;
 if (phone) await page.touchscreen.tap(card.x + card.width / 2, card.y + card.height / 2);
 else await page.mouse.click(card.x + card.width / 2, card.y + card.height / 2);
 await page.waitForTimeout(2200);
@@ -68,7 +70,7 @@ const firstOverlay = (rows) => rows.find((r) => r[2])?.[0] ?? null;
 const lastOverlay = (rows) => [...rows].reverse().find((r) => r[2])?.[0] ?? null;
 const swapAt = (rows, p) => rows.find((r) => r[1] === p)?.[0] ?? null;
 const out = {
-  browser: E.BROWSER, mode: E.MODE, case: E.CASE, env, errors,
+  browser: E.BROWSER, mode: E.MODE, case: E.CASE, cpu: +E.CPU || 1, video_click_s: videoClick, env, errors,
   forward: { overlay_from_ms: firstOverlay(fwd) - tClick, motion_from_ms: moved(fwd) - tClick, swap_ms: swapAt(fwd, `/destinations/${slug}`) - tClick, overlay_until_ms: lastOverlay(fwd) - tClick, worst_frame_gap_ms: gap(fwd), end: fwdEnd },
   back: { motion_from_ms: moved(back) == null ? null : moved(back) - tBack, swap_ms: swapAt(back, '/') - tBack, overlay_until_ms: lastOverlay(back) == null ? null : lastOverlay(back) - tBack, worst_frame_gap_ms: gap(back), end: backEnd, restored: { y: before.y === backEnd.y, track: before.track === backEnd.track, before } },
 };

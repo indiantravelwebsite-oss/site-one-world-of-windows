@@ -379,9 +379,9 @@ function arriveOpen(f: Flight) {
   f.retarget(boxOf(heroPic));
   // Words begin in the latter part of the movement, or at once if the page arrived late.
   const now = f.tl.time();
-  // Words begin once the wall has mostly gone (its cross-fade lasts 0.34 s from the swap), so the two
-  // compositions never show at full strength together.
-  f.tl.to(text, { opacity: 1, y: 0, duration: 0.42, stagger: 0.06, ease: 'power2.out', clearProps: 'opacity,transform' }, Math.max(now + 0.22, TRAVEL * 0.34));
+  // Words begin once the wall's cross-fade (0.34 s from the swap) is about three-quarters done, so the
+  // two compositions never show at full strength together and the paper is never empty for long.
+  f.tl.to(text, { opacity: 1, y: 0, duration: 0.42, stagger: 0.06, ease: 'power2.out', clearProps: 'opacity,transform' }, Math.max(now + 0.16, TRAVEL * 0.3));
   f.tl.to(rest, { opacity: 1, duration: 0.45, ease: 'none', clearProps: 'opacity' }, Math.max(now + 0.1, TRAVEL * 0.62));
   if (f.arrived) land(f);
 }
