@@ -118,7 +118,7 @@ for (const mode of ['network', 'ack']) {
   await page.goto(B + '/my-trip/details');
   const builderNote = await page.locator('noscript').count();
   await page.goto(B + '/');
-  const homeText = await page.locator('#pause-title').innerText();
+  const homeText = await page.locator('#step-title').innerText();
   out.j_no_js = { pass: acts > 0 && !addVisible && note, activitiesListed: acts, addVisible, noteVisible: note, builderNoscript: builderNote, homeText };
   await ctx.close(); }
 

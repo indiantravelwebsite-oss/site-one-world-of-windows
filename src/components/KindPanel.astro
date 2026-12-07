@@ -1,0 +1,38 @@
+---
+/** Three real activities of one kind, with Add, for the homepage's "Things to do". */
+import type { Activity } from '../lib/catalogue';
+import { listDestinations } from '../lib/catalogue';
+import { priceLabel, catalogueImage, countryAfter } from '../lib/activity';
+
+interface Props {
+  kind: { key: string; name: string; blurb: string; count: number; places: number; picks: Activity[] };
+}
+const { kind } = Astro.props;
+const dest = new Map((await listDestinations()).map((d) => [d.slug, d]));
+---
+<p class="kpanel__blurb">{kind.blurb} <span>{kind.count} activities in {kind.places} places.</span></p>
+<ul class="kpicks" role="list">
+  {kind.picks.map((a) => {
+    const d = dest.get(a.destination_id)!;
+    const p = priceLabel(a.price, a.currency);
+    const id = `kp-${kind.key}-${a.id.slice(0, 8)}`;
+    return (
+      <li class="kpick">
+        <a class="kpick__pic" href={`/destinations/${d.slug}#act-${a.id.slice(0, 8)}-row`} tabindex="-1" aria-hidden="true">
+          <img src={catalogueImage(a.image_url, 480, 360)} srcset={`${catalogueImage(a.image_url, 320, 240)} 320w, ${catalogueImage(a.image_url, 480, 360)} 480w, ${catalogueImage(a.image_url, 720, 540)} 720w`} sizes="(min-width: 1100px) 12rem, (min-width: 700px) 30vw, 40vw" alt="" width="480" height="360" loading="lazy" decoding="async" referrerpolicy="no-referrer" />
+        </a>
+        <div class="kpick__body">
+          <p class="kpick__place">{d.name}{countryAfter(d.name, d.country) && ` · ${countryAfter(d.name, d.country)}`}</p>
+          <h3 class="kpick__name" id={id}><a href={`/destinations/${d.slug}#act-${a.id.slice(0, 8)}-row`}>{a.name}</a></h3>
+          <p class="kpick__price">{p.listed ? <>{p.text} <span class="ti__ind">indicative</span></> : p.text}</p>
+        </div>
+        <button class="add kpick__add" type="button" aria-pressed="false" aria-describedby={id} data-js-only
+          data-add-activity={a.id} data-activity-slug={d.slug} data-activity-name={a.name} data-activity-dest={d.name}
+          data-activity-country={d.country} data-activity-img={a.image_url} data-activity-price={String(a.price)} data-activity-currency={a.currency}>
+          <span class="add__mark" aria-hidden="true"></span><span data-add-label>Add to My Trip</span>
+        </button>
+      </li>
+    );
+  })}
+</ul>
+<a class="kpanel__all" href={`/experiences?theme=${kind.key}`}>All {kind.count} · {kind.name.toLowerCase()} <span aria-hidden="true">→</span></a>

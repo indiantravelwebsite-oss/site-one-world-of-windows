@@ -3,126 +3,136 @@ import Base from '../layouts/Base.astro';
 import DestinationWall from '../components/DestinationWall.astro';
 import WindowImage from '../components/WindowImage.astro';
 import TripSheet from '../components/TripSheet.astro';
-import { LIBRARY } from '../lib/images';
-import { listDestinations, activityCounts } from '../lib/catalogue';
+import KindPanel from '../components/KindPanel.astro';
+import { LIBRARY, PHOTOS } from '../lib/images';
+import { listDestinations, listActivities, activityCounts, type Activity } from '../lib/catalogue';
+import { homeKinds } from '../lib/kinds';
+import { priceLabel } from '../lib/activity';
 import '../styles/home.css';
 
-const all = await listDestinations();
-const counts = await activityCounts();
-const activityTotal = [...counts.values()].reduce((a, b) => a + b, 0);
+const [all, swiss, counts] = await Promise.all([listDestinations(), listActivities('switzerland', 48), activityCounts()]);
+const dest = new Map(all.map((d) => [d.slug, d]));
 const count = (slug: string) => counts.get(slug) ?? 0;
+const byName = (part: string) => swiss.find((a) => a.name.toLowerCase().includes(part.toLowerCase()));
+
+// 1. Step in: three of the things the catalogue lists below these slopes.
+const stepIn = ['Jungfraujoch', 'Harder Kulm', 'Lake Lucerne'].map(byName).filter(Boolean) as Activity[];
+
+// 3. Things to do: the first kind is in the page; the others arrive from /home-kinds when idle.
+const { kinds, total } = await homeKinds();
+const first = kinds[0];
+const anchor = (a: Activity) => `/destinations/${a.destination_id}#act-${a.id.slice(0, 8)}-row`;
 ---
 <Base title="A world of windows">
   <DestinationWall destinations={all} />
 
-  <section class="pause" aria-labelledby="pause-title">
-    <div class="wrap pause__grid">
-      <h2 id="pause-title" class="pause__title" data-reveal>The view is only <em>the beginning.</em></h2>
-      <div class="pause__text" data-reveal>
-        <p>Every window opens onto a real place, and every place onto the things you can actually do there.</p>
-        <p>The ones you choose gather in My Trip, on this device. Add a few details and send them when you are ready.</p>
-        <p>A person reads what you sent and gets back to you. The plan and the price are agreed with them, not here.</p>
+  <section class="step" aria-labelledby="step-title">
+    <div class="wrap step__head">
+      <h2 id="step-title" class="step__title" data-reveal>The view is only <em>the beginning.</em></h2>
+      <p class="step__lede" data-reveal>Every window opens onto a real place, and every place onto things you can actually do there.</p>
+    </div>
+    <div class="step__stage">
+      <a class="step__window" href="/destinations/switzerland#activities" tabindex="-1" aria-hidden="true">
+        <WindowImage photo={LIBRARY.grindelwald} variant="landscape" sizes="100vw" />
+      </a>
+    </div>
+    <div class="wrap step__below">
+      <p class="step__place"><span class="label">{LIBRARY.grindelwald.place}, {LIBRARY.grindelwald.country} · {LIBRARY.grindelwald.light}</span><span class="label">Photograph by {LIBRARY.grindelwald.creator}</span></p>
+      <div class="step__acts" data-reveal>
+        <p class="step__acts-lede">In the Jungfrau region and around the lakes, the catalogue lists:</p>
+        <ol class="step__list">
+          {stepIn.map((a) => <li><a href={anchor(a)}>{a.name}</a><span class="step__price">{priceLabel(a.price, a.currency).text}</span></li>)}
+        </ol>
+        <a class="step__more" href="/destinations/switzerland#activities">All {count('switzerland')} in Switzerland <span aria-hidden="true">→</span></a>
       </div>
-      <p class="pause__count label" data-reveal>{all.length} destinations · {activityTotal} activities in the catalogue</p>
     </div>
   </section>
 
-  <section class="feel" aria-labelledby="feel-title">
-    <div class="wrap feel__intro" data-reveal>
-      <p class="eyebrow">Follow a feeling</p>
-      <h2 id="feel-title">Start from the mood, not the map.</h2>
+  <section class="moods" aria-labelledby="moods-title">
+    <div class="wrap moods__head" data-reveal>
+      <p class="eyebrow">Three moods</p>
+      <h2 id="moods-title">Know the feeling before the place?</h2>
     </div>
-
-    <article class="feel__item feel__item--water" aria-labelledby="feel-water">
-      <a class="feel__pic" href={`/destinations/vietnam#activities`} tabindex="-1" aria-hidden="true" data-reveal="photo">
-        <WindowImage photo={LIBRARY.halongDusk} variant="landscape" sizes="(min-width: 900px) 46vw, 100vw" />
-      </a>
-      <div class="feel__words" data-reveal>
-        <p class="label">Water · Ha Long Bay, Vietnam</p>
-        <h3 id="feel-water">Limestone, still water, one slow boat.</h3>
-        <p>The catalogue lists a day cruise on the bay from Hanoi, and a walk through Hoi An's ancient town further south.</p>
-        <a class="feel__link" href="/destinations/vietnam#activities">Vietnam · {count('vietnam')} activities <span aria-hidden="true">→</span></a>
-        <p class="feel__credit">Photograph by {LIBRARY.halongDusk.creator}</p>
-      </div>
-    </article>
-
-    <article class="feel__item feel__item--open" aria-labelledby="feel-open">
-      <a class="feel__pic" href="/destinations/switzerland#activities" tabindex="-1" aria-hidden="true" data-reveal="photo">
-        <WindowImage photo={LIBRARY.grindelwald} variant="landscape" sizes="(min-width: 900px) min(88rem, 100vw), 100vw" />
-      </a>
-      <div class="wrap feel__words" data-reveal>
-        <p class="label">Open landscape · Grindelwald, Switzerland</p>
-        <h3 id="feel-open">Room for the eye to travel.</h3>
-        <p>Grindelwald lies in the Jungfrau region. From nearby Interlaken the catalogue lists the railway to the Jungfraujoch and the funicular up Harder Kulm.</p>
-        <a class="feel__link" href="/destinations/switzerland#activities">Switzerland · {count('switzerland')} activities <span aria-hidden="true">→</span></a>
-        <p class="feel__credit">Photograph by {LIBRARY.grindelwald.creator}</p>
-      </div>
-    </article>
-
-    <article class="feel__item feel__item--lived" aria-labelledby="feel-lived">
-      <div class="feel__words" data-reveal>
-        <p class="label">Lived-in places · Istanbul, Türkiye</p>
-        <h3 id="feel-lived">A city still going about its day.</h3>
-        <p>Ferries cross the Bosphorus beneath the old city's domes. The catalogue lists the strait itself, Topkapı Palace and the Basilica Cistern.</p>
-        <a class="feel__link" href="/destinations/turkey#activities">Türkiye · {count('turkey')} activities <span aria-hidden="true">→</span></a>
-        <p class="feel__credit">Photograph by {LIBRARY.bosphorus.creator}</p>
-      </div>
-      <a class="feel__pic" href="/destinations/turkey#activities" tabindex="-1" aria-hidden="true" data-reveal="photo">
-        <WindowImage photo={LIBRARY.bosphorus} variant="landscape" sizes="(min-width: 900px) 36vw, 100vw" />
-      </a>
-    </article>
+    <ul class="wrap moods__row" role="list">
+      {[
+        { photo: LIBRARY.halongDusk, word: 'Still water', slug: 'vietnam', text: "Limestone islands at dusk. The catalogue lists a day cruise on the bay from Hanoi, and Hoi An's ancient town further south." },
+        { photo: LIBRARY.petraSiq, word: 'Old stone', slug: 'jordan', text: 'The Treasury through the walls of the Siq. The catalogue lists the Siq walk into Petra and the 800-step climb to the Monastery.' },
+        { photo: LIBRARY.bosphorus, word: 'City life', slug: 'turkey', text: 'Ferries crossing below the old city. The catalogue lists the Bosphorus itself, Topkapı Palace and the Basilica Cistern.' },
+      ].map((m) => (
+        <li class="mood">
+          <a class="mood__link" href={`/destinations/${m.slug}#activities`}>
+            <span class="mood__pic"><WindowImage photo={m.photo} variant="landscape" sizes="(min-width: 1100px) 46vw, (min-width: 700px) 33vw, 100vw" /></span>
+            <span class="mood__word">{m.word}</span>
+            <span class="mood__cap">
+              <span class="mood__text">{m.text}</span>
+              <span class="mood__go">{dest.get(m.slug)!.name} · {count(m.slug)} activities <span aria-hidden="true">→</span></span>
+              <span class="mood__credit">{m.photo.place} · Photograph by {m.photo.creator}</span>
+            </span>
+          </a>
+        </li>
+      ))}
+    </ul>
   </section>
 
-  <section class="shape" aria-labelledby="shape-title">
-    <div class="wrap shape__grid">
-      <div class="shape__words" data-reveal>
-        <p class="eyebrow">Your trip takes shape</p>
-        <h2 id="shape-title">What you choose is kept, in the order you choose it.</h2>
-        <p class="lede">Each activity you add joins My Trip, grouped by place. It stays on this device until you decide to send it. Nothing is booked, priced or paid for by adding it.</p>
+  <section class="kinds" aria-labelledby="kinds-title" data-kinds>
+    <div class="wrap kinds__head" data-reveal>
+      <p class="eyebrow">Things to do</p>
+      <h2 id="kinds-title">Or start from what you would be doing.</h2>
+      <p class="kinds__count">{total} activities in {all.length} places. Add any of them; they gather in your trip, beside.</p>
+    </div>
+    <div class="wrap kinds__grid">
+      <nav class="kinds__index" aria-label="Kinds of activity">
+        <ul class="kinds__tabs" role="list" data-kind-tabs>
+          {kinds.map((k, i) => (
+            <li><a class="kind" href={`/experiences?theme=${k.key}`} id={`kind-tab-${k.key}`} data-kind={k.key} aria-current={i === 0 ? 'true' : undefined}>
+              <span class="kind__name">{k.name}</span><span class="kind__n">{k.count}</span>
+            </a></li>
+          ))}
+        </ul>
+      </nav>
+
+      <div class="kinds__panel" id="kind-panel" data-kind-panel aria-labelledby={`kind-tab-${first.key}`} aria-live="off">
+        <KindPanel kind={first} />
       </div>
-      <TripSheet mode="home" heading="My Trip" headingLevel="h3" class="shape__sheet">
-        <div slot="empty" class="sheet__blank">
-          <ol class="sheet__ghost" aria-hidden="true">
-            <li><span>Activities, grouped by place</span></li>
-            <li><span>When, from where, and who is going</span></li>
-            <li><span>How a planner can reach you</span></li>
-          </ol>
-          <p>Nothing chosen yet. Open a window above, or browse every destination, and add the things you would like to do.</p>
-          <a class="btn" href="/destinations">Explore destinations <span class="btn__arrow" aria-hidden="true">→</span></a>
-          <p class="sheet__nojs" data-nojs hidden>My Trip keeps your selection in this browser and needs JavaScript.</p>
-        </div>
-        <div slot="filled" class="sheet__actions">
-          <a class="btn" href="/my-trip">Review My Trip <span class="btn__arrow" aria-hidden="true">→</span></a>
-          <a class="btn btn--ghost" href="/destinations">Keep exploring</a>
-        </div>
-      </TripSheet>
+
+      <aside class="kinds__sheet" aria-label="Your trip so far">
+        <TripSheet mode="aside" heading="Your trip" headingLevel="h3">
+          <div slot="empty" class="sheet__blank sheet__blank--small">
+            <p>Nothing chosen yet. Add something here, or from any destination; it appears in this list, grouped by place.</p>
+            <p class="sheet__nojs" data-nojs hidden>My Trip keeps your selection in this browser and needs JavaScript.</p>
+          </div>
+          <div slot="filled" class="sheet__actions">
+            <a class="btn" href="/my-trip">Review My Trip <span class="btn__arrow" aria-hidden="true">→</span></a>
+          </div>
+        </TripSheet>
+      </aside>
     </div>
   </section>
 
-  <section class="handoff" aria-labelledby="handoff-title">
+  <section class="lanes" aria-labelledby="lanes-title" data-lanes>
     <div class="wrap">
-      <div class="handoff__head" data-reveal>
-        <p class="eyebrow">The human handoff</p>
-        <h2 id="handoff-title">The site gathers. A person plans.</h2>
+      <div class="lanes__head" data-reveal>
+        <p class="eyebrow">Who does what</p>
+        <h2 id="lanes-title">You choose. A person plans.</h2>
       </div>
-      <div class="handoff__run" data-reveal>
-        <div class="handoff__half">
-          <p class="label">Your part</p>
-          <ol class="handoff__steps">
-            <li>Choose the activities that interest you, in one place or several.</li>
-            <li>Add the trip details: when, from where, who is going.</li>
-            <li>Send the enquiry when you are ready.</li>
-          </ol>
-        </div>
-        <div class="handoff__half handoff__half--planner">
-          <p class="label">The planner's part</p>
-          <ol class="handoff__steps" start="4">
-            <li>A person reads it, gets in touch, and agrees a plan and a price with you.</li>
-            <li>They may then share an invoice link with you.</li>
-          </ol>
-        </div>
+      <div class="lanes__map">
+        <p class="lanes__lane lanes__lane--you" aria-hidden="true">You</p>
+        <p class="lanes__lane lanes__lane--planner" aria-hidden="true">A planner</p>
+        <ol class="lanes__steps">
+          <li data-lane="you"><span class="lanes__who">You</span>Choose activities, in one place or several.</li>
+          <li data-lane="you"><span class="lanes__who">You</span>Add the trip details: when, from where, who is going.</li>
+          <li data-lane="you"><span class="lanes__who">You</span>Send the enquiry. Nothing leaves your device before this.</li>
+          <li data-lane="planner"><span class="lanes__in" aria-hidden="true"></span><span class="lanes__who">A planner</span>Reads it and gets in touch by phone or email.</li>
+          <li data-lane="planner"><span class="lanes__who">A planner, with you</span>Agrees a plan and a price with you.</li>
+          <li data-lane="planner"><span class="lanes__who">A planner</span>May share an invoice link once you go ahead.</li>
+        </ol>
       </div>
-      <p class="handoff__note" data-reveal>Adding activities or sending the enquiry is not a booking or a quote. There is no online payment on this site.</p>
+      <dl class="lanes__facts" data-reveal>
+        <div><dt>Adding is not booking</dt><dd>Nothing is reserved or priced when you add an activity or send the enquiry.</dd></div>
+        <div><dt>Prices are indicative</dt><dd>Starting prices come from the catalogue, in each place's currency. The price is agreed with your planner.</dd></div>
+        <div><dt>Your choices stay with you</dt><dd>My Trip is kept in this browser until you send it.</dd></div>
+        <div><dt>No payment on this site</dt><dd>There is no checkout. Payment is arranged with your planner.</dd></div>
+      </dl>
     </div>
   </section>
 
@@ -135,11 +145,12 @@ const count = (slug: string) => counts.get(slug) ?? 0;
       <div class="closing__words" data-reveal>
         <p class="eyebrow">Where next</p>
         <h2 id="closing-title">Somewhere you have been meaning to look at properly.</h2>
+        <p class="closing__state" data-closing-state hidden></p>
         <div class="closing__actions">
-          <a class="btn" href="/my-trip" data-trip-cta hidden>Review My Trip <span class="btn__arrow" aria-hidden="true">→</span></a>
-          <a class="btn" href="/destinations" data-trip-empty-cta>Explore destinations <span class="btn__arrow" aria-hidden="true">→</span></a>
-          <a class="closing__alt" href="/destinations" data-trip-cta hidden>Or keep exploring</a>
-          <a class="closing__alt" href="/experiences" data-trip-empty-cta>Or browse by experience</a>
+          <a class="btn" href="/my-trip/details" data-closing="draft" hidden>Continue the details <span class="btn__arrow" aria-hidden="true">→</span></a>
+          <a class="btn" href="/my-trip" data-closing="trip" hidden>Review My Trip <span class="btn__arrow" aria-hidden="true">→</span></a>
+          <a class="btn" href="/destinations" data-closing="empty">Explore destinations <span class="btn__arrow" aria-hidden="true">→</span></a>
+          <a class="closing__alt" href="/experiences">Or browse by experience</a>
         </div>
       </div>
     </div>
@@ -147,5 +158,6 @@ const count = (slug: string) => counts.get(slug) ?? 0;
 
   <script>
     import '../scripts/wall';
+    import '../scripts/home';
   </script>
 </Base>

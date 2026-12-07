@@ -219,3 +219,45 @@
 - Why: it compares against the first transition polish (59a989f), which no longer informs this branch; the flow job still checks the transition in every engine on each push
 - Rejected: running it on every review push
 - Rests on: .github/workflows/browsers.yml
+
+## 2026-12-08 · Below the wall, the homepage runs: step in, three moods, things to do beside the live trip, who does what, closing
+- Decided by: Claude (default), for the designer's review
+- Why: the previous lower page told the process three times and never let the visitor act; the new order follows the visitor (one place, a mood, choosing activities while the trip gathers, the handoff, the next step), and the trip sheet sits beside the activities it receives
+- Rejected: keeping the editorial pause, the stacked invitations and the separate trip-sheet section; a homepage carousel of activities
+- Rests on: docs/09-homepage-redesign.md; the review of the previous homepage in conversation on 2026-12-07
+
+## 2026-12-08 · Seven of the eight kinds arrive from /home-kinds after load, not in the homepage document
+- Decided by: Claude (default)
+- Why: with all eight in the page the document grew from 70 KB to 118 KB, and Back to the homepage waited for it to be parsed and styled
+- Rejected: inert templates in the page; one request per kind
+- Rests on: docs/screenshots/homepage-redesign/traces; docs/09 Verification
+
+## 2026-12-08 · The homepage's kinds ranking is kept for five minutes per server instance
+- Decided by: Claude (default)
+- Why: ranking 589 activities per request added 20–60 ms of server time before the homepage could be sent, and Back to the wall waited for it
+- Rejected: recomputing per request; a build-time constant (it would go stale with a live catalogue)
+- Rests on: time to first byte 30–74 ms before, 10–14 ms after
+
+## 2026-12-08 · While a window returns to the wall, the sections below it are not laid out
+- Decided by: Claude (default)
+- Why: the return's first layout included every lower section (439 objects against 259); a return always starts from a window on the wall, so its restored scroll position is above them
+- Rejected: content-visibility: auto on the lower page, which would restore other Backs against estimated heights
+- Rests on: phone Back median 186 ms before the change, 120 ms after (previous homepage 112.5 ms)
+
+## 2026-12-08 · The Petra photograph, retired from the wall for palette, leads the "Old stone" mood
+- Decided by: Claude (default)
+- Why: it shows exactly what Jordan's catalogue lists (the Siq walk to the Treasury); among three tall windows its red sits between Ha Long's grey-blue and Istanbul's apricot
+- Rejected: Tegalalang (Bali's catalogue lists no rice-terrace activity); Giza (silhouettes too dark at this size)
+- Rests on: assets/source/PROVENANCE.md; the activities snapshot
+
+## 2026-12-08 · "On the water" no longer matches the word "island"
+- Decided by: Claude (default)
+- Why: it filed Illusion City on Bluewaters Island, Museum Island and five other land activities under water
+- Rejected: an exception list
+- Rests on: the six matches listed on 2026-12-07
+
+## 2026-12-08 · The closing offers "Continue the details" when a draft of answers exists
+- Decided by: Claude (default)
+- Why: a visitor who started the details should be one press from where they stopped
+- Rejected: always "Review My Trip"
+- Rests on: src/scripts/draft.ts; docs/09-homepage-redesign.md

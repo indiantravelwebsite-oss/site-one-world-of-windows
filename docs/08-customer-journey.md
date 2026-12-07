@@ -6,7 +6,7 @@ Design map: `docs/07-design-map.md`. The wall, carousel, window flight and Back 
 
 | Route | Content |
 |---|---|
-| `/` | Wall and carousel, then: editorial pause; three photographed invitations (water: Ha Long Bay; open landscape: Grindelwald; lived-in: Istanbul) linking to each destination's activities; the live trip sheet (empty and populated states); the human handoff in two halves; a closing photograph whose action follows the selection. |
+| `/` | Wall and carousel, then the sections in `docs/09-homepage-redesign.md`. |
 | `/destinations` | Every destination: 22 photographed windows in a varied grid, then an A–Z index of all 51 with activity counts. One search filters both. |
 | `/destinations/[slug]` | Hero unchanged. About and facts; the activities as rows with catalogue photo, lede, full catalogue details in a disclosure, indicative starting price, and an Add toggle; a sticky trip sheet beside them from 1100 px; links onward. |
 | `/experiences` | Activities grouped into eight themes read from activity names, six per theme with a link to each full theme (`?theme=`). |

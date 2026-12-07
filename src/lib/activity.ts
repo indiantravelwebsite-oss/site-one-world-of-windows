@@ -65,7 +65,7 @@ export function catalogueImage(url: string | null | undefined, w: number, h: num
 /** Themes read from the words in an activity's name. An activity can sit in more than one. */
 export const THEMES = [
   { key: 'water', name: 'On the water', blurb: 'Cruises, ferries, lakes, beaches and waterfalls.',
-    match: /cruise|boat|ferr(y|ies)|lake|\bbay\b|river|canal|snorkel|\bdiv(e|ing)\b|beach|plaj|lagoon|waterfall|\bfalls\b|strait|gondola|kayak|island|reef|harbour|harbor|sea organ|dolphin|waterbom/i },
+    match: /cruise|boat|ferr(y|ies)|lake|\bbay\b|river|canal|snorkel|\bdiv(e|ing)\b|beach|plaj|lagoon|waterfall|\bfalls\b|strait|gondola|kayak|reef|harbour|harbor|waterfront|marina|sea organ|dolphin|waterbom/i },
   { key: 'heights', name: 'Views from above', blurb: 'Cable cars, funiculars, towers and summits.',
     match: /cable car|funicular|cogwheel|observation|tower|viewpoint|summit|\bpeak\b|top of|kulm|skypool|at the top|panoram|hot.air|balloon|lookout|aiguille|corcovado|the view at/i },
   { key: 'sacred', name: 'Temples, mosques and churches', blurb: 'Places of worship, from Kyoto to Strasbourg.',

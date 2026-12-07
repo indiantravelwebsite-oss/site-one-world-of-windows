@@ -79,13 +79,14 @@ jobs:
         run: |
           nohup npx astro preview --port 4321 --host 127.0.0.1 > preview.log 2>&1 &
           for i in $(seq 1 60); do curl -sf http://127.0.0.1:4321/ > /dev/null && break; sleep 1; done
-      - name: Builder end to end, desktop and phone; edge cases
+      - name: Builder end to end, desktop and phone; edge cases; homepage
         run: |
           mkdir -p out
           B=${{ matrix.browser }}-${{ matrix.os }}
           BROWSER=${{ matrix.browser }} BASE=http://127.0.0.1:4321 W=1440 H=900 SEL=multi SEND=503 SHOTS=1 OUT=out/walk-$B-1440 node tests/journey/walk.mjs > out/walk-$B-1440.json || echo "failed: walk 1440"
           BROWSER=${{ matrix.browser }} BASE=http://127.0.0.1:4321 W=390 H=844 SEL=bad SEND=503 SHOTS=1 DATES=flexible KIDS=0 FLIGHTS=no OUT=out/walk-$B-390 node tests/journey/walk.mjs > out/walk-$B-390.json || echo "failed: walk 390"
           BROWSER=${{ matrix.browser }} BASE=http://127.0.0.1:4321 OUT=out node tests/journey/edges.mjs > out/edges-$B.json || echo "failed: edges"
+          BROWSER=${{ matrix.browser }} BASE=http://127.0.0.1:4321 node tests/journey/home.mjs > out/home-$B.json || echo "failed: home"
           for f in out/*.json; do echo "== $f"; head -c 3000 $f; echo; done
       - uses: actions/upload-artifact@v4
         if: always()

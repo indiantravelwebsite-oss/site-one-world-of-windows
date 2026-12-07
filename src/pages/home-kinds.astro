@@ -1,0 +1,9 @@
+---
+/** Partial: the homepage's other kinds as inert templates, fetched once the homepage is idle. */
+import KindPanel from '../components/KindPanel.astro';
+import { homeKinds } from '../lib/kinds';
+export const partial = true;
+const { kinds } = await homeKinds();
+Astro.response.headers.set('Cache-Control', 'public, max-age=300');
+---
+{kinds.slice(1).map((k) => <template data-kind-template={k.key}><KindPanel kind={k} /></template>)}
