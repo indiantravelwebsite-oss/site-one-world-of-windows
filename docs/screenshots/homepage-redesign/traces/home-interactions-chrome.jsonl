@@ -1,0 +1,4 @@
+{"W":1440,"cpu":1,"kind_click":{"worst_interaction_ms":80,"longtasks":[],"done_after_ms":280},"kind_arrow":{"worst_interaction_ms":24,"longtasks":[],"done_after_ms":115},"add":{"worst_interaction_ms":40,"longtasks":[],"done_after_ms":87}}
+{"W":390,"cpu":1,"kind_click":{"worst_interaction_ms":64,"longtasks":[],"done_after_ms":221},"kind_arrow":{"worst_interaction_ms":16,"longtasks":[],"done_after_ms":134},"add":{"worst_interaction_ms":40,"longtasks":[],"done_after_ms":78}}
+{"W":390,"cpu":4,"kind_click":{"worst_interaction_ms":120,"longtasks":[67],"done_after_ms":371},"kind_arrow":{"worst_interaction_ms":24,"longtasks":[],"done_after_ms":151},"add":{"worst_interaction_ms":144,"longtasks":[117],"done_after_ms":250}}
+{"W":1440,"cpu":4,"kind_click":{"worst_interaction_ms":96,"longtasks":[62],"done_after_ms":381},"kind_arrow":{"worst_interaction_ms":32,"longtasks":[],"done_after_ms":140},"add":{"worst_interaction_ms":112,"longtasks":[98],"done_after_ms":199}}

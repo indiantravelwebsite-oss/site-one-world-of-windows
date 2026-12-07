@@ -1,0 +1,1 @@
+Labels: cj = review/customer-journey (7a0849e), hr = review/homepage-redesign. p4 = phone 390x844 at 4x CPU, d4 = desktop 1440x900 at 4x CPU. Each line: sum.py output for one trace (forward then Back, 1.2 s windows from the router's preparation event).
