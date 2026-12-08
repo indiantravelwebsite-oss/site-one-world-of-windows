@@ -1,0 +1,30 @@
+---
+/**
+ * A destination's best months as a twelve-month strip. The catalogue's own words are the text;
+ * the strip is a picture of them and is hidden from assistive technology.
+ */
+import { MONTHS, seasons } from '../lib/months';
+interface Props { text: string | null | undefined; size?: 'full' | 'mini'; class?: string }
+const { text, size = 'full', class: cls } = Astro.props;
+const rows = seasons(text);
+const labelled = rows.some((r) => r.label);
+const lines = labelled ? rows : rows.length ? [{ months: rows.flatMap((r) => r.months), label: null }] : [];
+---
+{text && (
+  <div class:list={['almanac', `almanac--${size}`, cls]}>
+    {lines.length > 0 && (
+      <div class="almanac__strip" aria-hidden="true">
+        {lines.map((l) => (
+          <div class="almanac__row">
+            {labelled && size === 'full' && <span class="almanac__label">{l.label}</span>}
+            <span class="almanac__months">
+              {MONTHS.map((m, i) => <span class:list={['almanac__m', l.months.includes(i) && 'is-on']} data-m={i}>{m.slice(0, 1)}</span>)}
+            </span>
+          </div>
+        ))}
+      </div>
+    )}
+    {size === 'full' && <p class="almanac__text">{text}</p>}
+    {size === 'mini' && <span class="visually-hidden">Best time: {text}</span>}
+  </div>
+)}

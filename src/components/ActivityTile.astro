@@ -1,0 +1,41 @@
+---
+/**
+ * One catalogue activity as a framed photograph with its Add control. Experiences and the
+ * destinations' "more" rows use it; the destination page uses the fuller ActivityRow.
+ */
+import type { Activity, Destination } from '../lib/catalogue';
+import { priceLabel, catalogueImage, countryAfter, splitName } from '../lib/activity';
+interface Props {
+  activity: Activity;
+  destination: Pick<Destination, 'slug' | 'name' | 'country'>;
+  showPlace?: boolean;
+  headingLevel?: 'h3' | 'h4';
+  idSuffix?: string;
+}
+const { activity: a, destination: d, showPlace = true, headingLevel = 'h3', idSuffix = '' } = Astro.props;
+const price = priceLabel(a.price, a.currency);
+const id = `tile-${a.id.slice(0, 8)}${idSuffix ? `-${idSuffix}` : ''}`;
+const H = headingLevel;
+const where = countryAfter(d.name, d.country);
+const title = splitName(a.name);
+---
+<li class="tile" data-act={a.id} data-place={d.slug}>
+  <div class="tile__frame">
+    <div class="tile__pic">
+      {a.image_url && (
+        <img src={catalogueImage(a.image_url, 480, 360)} srcset={`${catalogueImage(a.image_url, 360, 270)} 360w, ${catalogueImage(a.image_url, 480, 360)} 480w, ${catalogueImage(a.image_url, 720, 540)} 720w`}
+          sizes="(min-width: 1200px) 22rem, (min-width: 640px) 45vw, 92vw" alt="" width="480" height="360" loading="lazy" decoding="async" referrerpolicy="no-referrer" />
+      )}
+    </div>
+  </div>
+  {showPlace && <p class="tile__place"><a href={`/destinations/${d.slug}#activities`}>{d.name}</a>{where && <span> · {where}</span>}</p>}
+  <H class="tile__name" id={id}><a href={`/destinations/${d.slug}#act-${a.id.slice(0, 8)}-row`}>{title.main}{title.rest && <span class="act__sub"> {title.rest}</span>}</a></H>
+  <div class="tile__foot">
+    <p class="tile__price">{price.listed ? <>{price.text} <span class="tile__ind">indicative</span></> : price.text}</p>
+    <button class="add add--small" type="button" aria-pressed="false" aria-describedby={id} data-js-only
+      data-add-activity={a.id} data-activity-slug={d.slug} data-activity-name={a.name} data-activity-dest={d.name}
+      data-activity-country={d.country} data-activity-img={a.image_url} data-activity-price={String(a.price)} data-activity-currency={a.currency}>
+      <span class="add__mark" aria-hidden="true"></span><span data-add-label>Add to My Trip</span>
+    </button>
+  </div>
+</li>

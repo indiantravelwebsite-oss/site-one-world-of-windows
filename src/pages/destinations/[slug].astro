@@ -1,145 +1,219 @@
 ---
 import Base from '../../layouts/Base.astro';
 import WindowImage from '../../components/WindowImage.astro';
-import { getDestination, listActivities, listDestinations } from '../../lib/catalogue';
+import Almanac from '../../components/Almanac.astro';
 import ActivityRow from '../../components/ActivityRow.astro';
-import TripSheet from '../../components/TripSheet.astro';
+import { getDestination, listActivities, listDestinations } from '../../lib/catalogue';
 import { photoFor } from '../../lib/images';
+import { countryAfter, catalogueImage, ownCopy } from '../../lib/activity';
+import { regionOf } from '../../lib/regions';
 
 const { slug } = Astro.params;
 const destination = slug ? await getDestination(slug) : null;
-if (!destination) return new Response(null, { status: 404 });
-const activities = await listActivities(destination.slug, 48);
+if (!destination) return Astro.rewrite('/404');
+const [activities, all] = await Promise.all([listActivities(destination.slug, 48), listDestinations()]);
 const photo = photoFor(destination.slug);
-const destinationCount = (await listDestinations()).length;
-const facts = [
-  ['Best time', destination.best_time],
-  ['Currency', destination.currency],
-  ['Language', destination.language],
-].filter(([, v]) => v) as [string, string][];
+const panes = activities.filter((a) => a.image_url).slice(0, 4);
+const where = countryAfter(destination.name, destination.country);
+const region = regionOf(destination.slug);
+const meta = [where, region, destination.tag].filter(Boolean).join(' · ');
+const n = activities.length;
+const lede = ownCopy(destination.description);
+const fewPanes = !photo && panes.length > 0 && panes.length < 3;
+// Neighbours in the same region, for the way onward.
+const near = all.filter((d) => d.slug !== destination.slug && regionOf(d.slug) === region && photoFor(d.slug)).slice(0, 3);
 ---
-<Base title={`${destination.name}, ${destination.country}`} description={destination.tagline ?? destination.tag ?? undefined}>
-  <article>
-    <header class="dest-hero">
-      <div class="wrap">
-        <p class="eyebrow"><a href="/destinations">Destinations</a> · {destination.country}</p>
-        <h1>{destination.name}</h1>
-        {(destination.tagline || destination.tag) && <p class="lede">{destination.tagline ?? destination.tag}</p>}
-      </div>
-      {photo ? (
-        <div class="wrap dest-hero__window">
+<Base title={`${destination.name}${where ? `, ${where}` : ''}`} description={lede || destination.tagline || undefined}>
+  <article class="dest" data-dest={destination.slug} data-dest-name={destination.name}>
+    <div class="wrap dest__grid">
+      <figure class:list={['dest-hero', fewPanes && 'dest-hero--few']}>
+        <div class="dest-hero__window">
           <div class="window__frame">
-            {/* Landscape files with a cover crop at every size, as on the homepage wall, so the opening
-                transition changes only the crop's proportions and lands on identical pixels. */}
-            <WindowImage photo={photo} variant="landscape" sizes="(min-width: 900px) 88rem, 170vw" priority hero class="dest-hero__pic" />
+            {photo ? (
+              <WindowImage photo={photo} variant="landscape" sizes="(min-width: 1000px) 140vh, 113vw" priority hero class="dest-hero__pic" />
+            ) : panes.length ? (
+              <div class:list={['window__pic', 'dest-hero__pic', 'dest-panes', `dest-panes--${panes.length}`]}>
+                {panes.map((a, i) => <img src={catalogueImage(a.image_url, fewPanes ? 960 : 720, fewPanes ? 720 : 720)} alt={a.name} width={fewPanes ? 960 : 720} height="720" loading={i < 2 ? 'eager' : 'lazy'} decoding="async" referrerpolicy="no-referrer" />)}
+              </div>
+            ) : (
+              <div class="window__pic dest-hero__pic dest-blank"><span>{destination.tag ?? destination.name}</span></div>
+            )}
           </div>
-          <p class="window__label"><span class="label">{photo.place} · {photo.light}</span><span class="label">Photograph by {photo.creator}</span></p>
+          <figcaption class="window__label">
+            {photo
+              ? <><span class="label">{photo.place} · {photo.light}</span><span class="label">Photograph by {photo.creator}</span></>
+              : <span class="label">{panes.length === 1 ? 'Photo from the catalogue’s listing' : panes.length ? 'Photos from the catalogue’s listings' : 'No photograph yet'}</span>}
+          </figcaption>
         </div>
-      ) : (
-        <div class="wrap dest-hero__plain" aria-hidden="true"><span class="label">{destination.name}</span></div>
-      )}
-    </header>
+        <div class="dest-trip" data-js-only data-dest-trip data-count="0" aria-live="polite">
+          <span class="dest-trip__panes" data-dest-trip-panes aria-hidden="true"></span>
+          <span class="dest-trip__text" data-dest-trip-text>Nothing chosen yet</span>
+          <a class="dest-trip__go" href="/my-trip">Review My Trip <span aria-hidden="true">→</span></a>
+        </div>
+      </figure>
 
-    <section class="dest-body" aria-label={`About ${destination.name}`}>
-      <div class="wrap dest-grid">
-        <div class="dest-about">
-          {destination.description && <p class="dest-about__text">{destination.description}</p>}
-          {destination.highlights?.length > 0 && (
-            <>
-              <p class="label label--rule dest-about__label">Known for</p>
-              <ul class="highlights">{destination.highlights.map((h) => <li>{h}</li>)}</ul>
-            </>
-          )}
-        </div>
-        <dl class="facts">
-          {facts.map(([k, v]) => (<div><dt class="label">{k}</dt><dd>{v}</dd></div>))}
-          <div><dt class="label">In the catalogue</dt><dd>{activities.length} {activities.length === 1 ? 'activity' : 'activities'}</dd></div>
+      <div class="dest-main">
+        <header class="dest-words">
+          <h1>{destination.name}</h1>
+          {meta && <p class="dest-words__meta">{meta}</p>}
+          {lede && <p class="dest-words__lede">{lede}</p>}
+        </header>
+
+        <dl class="dest-facts">
+          {destination.best_time && <div class="dest-facts__when"><dt>Best months</dt><dd><Almanac text={destination.best_time} /></dd></div>}
+          {destination.currency && <div><dt>Currency</dt><dd>{destination.currency}</dd></div>}
+          {destination.language && <div><dt>Language</dt><dd>{destination.language}</dd></div>}
         </dl>
-      </div>
-    </section>
 
-    <section class="dest-acts" id="activities" aria-labelledby="activities-title">
-      <div class="wrap dest-acts__grid">
-        <div class="dest-acts__main">
-          <div class="dest-acts__head">
-            <p class="eyebrow">Things to do in {destination.name}</p>
-            <h2 id="activities-title">Choose what you would like to do.</h2>
-            <p class="dest-acts__note">Add as many as you like, here and in other places. Starting prices are the catalogue's and indicative: the planner agrees the final price with you. Photos are the catalogue's own.</p>
-            <a class="dest-acts__mobile-trip" href="/my-trip" data-js-only>
-              <span data-trip-count-label>My Trip, empty</span> <span aria-hidden="true">→</span>
-            </a>
-          </div>
-          {activities.length === 0 ? (
-            <p class="prose dest-acts__none">The catalogue has no activities listed for {destination.name} yet. You can still choose activities elsewhere and mention {destination.name} in your enquiry's note.</p>
+
+        <section class="dest-acts" id="activities" aria-labelledby="activities-title">
+          <header class="dest-acts__head">
+            <h2 id="activities-title">{n === 0 ? 'Things to do' : `${n} ${n === 1 ? 'thing' : 'things'} to do`}</h2>
+            <p class="dest-acts__note">Add as many as you like, here and in other places. Prices are the catalogue’s starting prices and indicative; your planner agrees the final price with you.</p>
+          </header>
+          {n === 0 ? (
+            <p class="prose dest-acts__none">The catalogue has no activities listed for {destination.name} yet. You can still choose activities elsewhere and mention {destination.name} in your enquiry’s note.</p>
           ) : (
             <ul class="acts" role="list">
               {activities.map((a) => <ActivityRow activity={a} destination={destination} />)}
             </ul>
           )}
           <p class="dest-acts__nojs" data-nojs hidden>Adding activities to My Trip needs JavaScript. You can still read every activity here.</p>
-        </div>
-        <aside class="dest-acts__aside" aria-label="Your trip so far" data-js-only>
-          <TripSheet mode="aside" heading="Your trip" headingLevel="h2">
-            <p slot="empty" class="sheet__hint">Activities you add appear here, grouped by place.</p>
-            <div slot="filled" class="sheet__actions">
-              <a class="btn" href="/my-trip">Review My Trip <span class="btn__arrow" aria-hidden="true">→</span></a>
-            </div>
-          </TripSheet>
-        </aside>
-      </div>
-    </section>
+        </section>
 
-    <section class="dest-next" aria-label="Keep browsing">
-      <div class="wrap dest-next__row">
-        <a class="dest-next__link" href="/destinations"><span class="label">Keep browsing</span><span class="dest-next__title">All {destinationCount} destinations</span></a>
-        <a class="dest-next__link" href="/experiences"><span class="label">Or by kind</span><span class="dest-next__title">Experiences across places</span></a>
-        <a class="dest-next__link" href="/my-trip"><span class="label">When you are ready</span><span class="dest-next__title">My Trip</span></a>
+        {destination.highlights?.length > 0 && (
+          <div class="dest-known">
+            <h2 class="dest-known__h">Known for</h2>
+            <ul role="list">{destination.highlights.map((h) => <li>{h}</li>)}</ul>
+          </div>
+        )}
+
+        <nav class="dest-next" aria-label="Keep browsing">
+          {near.length > 0 && (
+            <div class="dest-next__near">
+              <h2 class="dest-next__h">Also in {region}</h2>
+              <ul role="list">
+                {near.map((d) => (
+                  <li><a class="window" href={`/destinations/${d.slug}`}>
+                    <div class="window__frame"><WindowImage photo={photoFor(d.slug)!} variant="landscape" sizes="(min-width: 1000px) 14rem, 30vw" /></div>
+                    <span class="dest-next__name">{d.name}</span>
+                  </a></li>
+                ))}
+              </ul>
+            </div>
+          )}
+          <div class="dest-next__links">
+            <a href={`/destinations${region ? `?region=${region.toLowerCase().replace(/[^a-z]+/g, '-').replace(/^-|-$/g, '')}` : ''}`}>All destinations <span aria-hidden="true">→</span></a>
+            <a href="/experiences">Experiences across places <span aria-hidden="true">→</span></a>
+          </div>
+        </nav>
       </div>
-    </section>
+    </div>
   </article>
 
+  <script>
+    import { tripItems, onTripChange } from '../../scripts/trip';
+    import { catalogueImage } from '../../lib/activity';
+    let off: (() => void) | null = null;
+    function draw() {
+      const box = document.querySelector<HTMLElement>('[data-dest-trip]');
+      const page = document.querySelector<HTMLElement>('[data-dest]');
+      if (!box || !page) return;
+      const items = tripItems();
+      const here = items.filter((i) => i.slug === page.dataset.dest);
+      const text = box.querySelector<HTMLElement>('[data-dest-trip-text]')!;
+      const name = page.dataset.destName;
+      const phone = window.matchMedia('(max-width: 999px)').matches;
+      text.textContent = items.length === 0
+        ? 'Nothing chosen yet'
+        : phone
+          ? `${items.length} in your trip`
+          : here.length === 0
+            ? `None from ${name} yet · ${items.length} in your trip`
+            : `${here.length} chosen in ${name}${items.length > here.length ? ` · ${items.length} in your trip` : ''}`;
+      box.dataset.count = String(items.length);
+      const panes = box.querySelector<HTMLElement>('[data-dest-trip-panes]')!;
+      const recent = [...here].sort((a, b) => b.addedAt - a.addedAt).filter((i) => i.img).slice(0, 4);
+      const key = recent.map((i) => i.id).join(',');
+      if (panes.dataset.key !== key) {
+        panes.dataset.key = key;
+        panes.replaceChildren(...recent.map((i) => { const img = new Image(48, 36); img.alt = ''; img.referrerPolicy = 'no-referrer'; img.src = catalogueImage(i.img, 96, 72); return img; }));
+      }
+    }
+    document.addEventListener('astro:page-load', () => { off?.(); off = null; if (!document.querySelector('[data-dest-trip]')) return; draw(); off = onTripChange(draw); });
+  </script>
 </Base>
 
 <style>
-  .dest-hero__plain { margin-top: var(--space-4); border: 1px solid var(--rule); aspect-ratio: 21 / 9; max-height: 40vh; display: grid; place-items: center; background: var(--paper-2); }
-  .dest-body { padding-block: clamp(3rem, 7vw, 6rem) clamp(2rem, 5vw, 4rem); }
-  .dest-grid { display: grid; gap: var(--space-4); grid-template-columns: 1fr; }
-  .dest-about__text { font-family: var(--font-display); font-size: var(--step-1); line-height: 1.45; font-weight: 350; font-variation-settings: 'opsz' 24; color: var(--ink-2); max-width: 40ch; }
-  .dest-about__label { margin-top: var(--space-4); max-width: 36rem; }
-  .highlights { list-style: none; padding: 0; margin: var(--space-2) 0 0; display: grid; gap: 0.45rem; color: var(--ink-2); max-width: 36rem; }
-  .highlights li { padding-left: 1.1rem; position: relative; }
-  .highlights li::before { content: ''; position: absolute; left: 0; top: 0.75em; width: 0.5rem; height: 1px; background: var(--ink); }
-  .facts { margin: 0; display: grid; gap: var(--space-2); align-content: start; }
-  .facts div { border-top: 1px solid var(--rule); padding-top: 0.5rem; }
-  .facts dd { margin: 0.2rem 0 0; }
-  @media (min-width: 900px) { .dest-grid { grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: clamp(1rem, 2vw, 2rem); } .dest-about { grid-column: 1 / span 7; } .facts { grid-column: 9 / span 4; } }
+  .dest-blank { display: grid; place-items: center; font-family: var(--font-display); font-size: var(--step-2); color: var(--ink-3); text-align: center; padding: 2rem; }
+  .dest-panes { display: grid; gap: 4px; background: var(--paper); }
+  .dest-panes--2, .dest-panes--4 { grid-template-columns: 1fr 1fr; }
+  .dest-panes--3 { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
+  .dest-panes--3 img:first-child { grid-row: span 2; }
+  .dest-panes img { width: 100%; height: 100%; min-height: 0; object-fit: cover; background: var(--paper-2); }
 
-  /* Below the hero at landing: skipped by style and layout until it nears the viewport, so the window
-     flight's swap does not pay for fifteen activity rows. */
-  .dest-acts { padding-block: clamp(2rem, 5vw, 4rem) clamp(4rem, 8vw, 7rem); scroll-margin-top: var(--header-h); content-visibility: auto; contain-intrinsic-size: auto 2400px; }
-  .dest-next { content-visibility: auto; contain-intrinsic-size: auto 240px; }
-  /* While a window lands, nothing below the fold is laid out at all: the first layout of the new page
-     happens inside the flight's frames. The section joins the page when the flight ends. */
-  :global(html[data-window-flight='open']) .dest-acts, :global(html[data-window-flight='open']) .dest-next { content-visibility: hidden; }
-  .dest-acts__grid { display: grid; gap: var(--space-4); grid-template-columns: 1fr; align-items: start; }
-  .dest-acts__head { margin-bottom: var(--space-4); max-width: 46rem; }
-  .dest-acts__head h2 { margin-top: 0.6rem; }
-  .dest-acts__note { margin-top: var(--space-2); color: var(--ink-3); font-size: var(--step--1); max-width: 58ch; }
-  .dest-acts__mobile-trip { display: inline-flex; gap: 0.4rem; margin-top: var(--space-2); font-size: var(--step--1); text-decoration: none; border-bottom: 1px solid var(--ink); padding-bottom: 0.15rem; }
-  .dest-acts__none { margin-top: var(--space-2); }
-  .dest-acts__nojs { display: none; margin-top: var(--space-3); color: var(--ink-3); font-size: var(--step--1); }
-  .dest-acts__aside { display: none; }
-  .sheet__hint { color: var(--ink-3); font-size: var(--step--1); padding-top: var(--space-2); }
-  @media (min-width: 1100px) {
-    .dest-acts__grid { grid-template-columns: minmax(0, 1fr) 20rem; column-gap: clamp(2rem, 4vw, 4rem); }
-    .dest-acts__aside { display: block; position: sticky; top: calc(var(--header-h) + 1.5rem); max-height: calc(100svh - var(--header-h) - 3rem); overflow: auto; }
-    .dest-acts__mobile-trip { display: none; }
+  .dest-trip { display: flex; align-items: center; gap: 0.75rem; font-size: var(--step--1); }
+  .dest-trip__panes { display: flex; gap: 2px; }
+  .dest-trip__panes img { width: 2rem; height: 1.5rem; object-fit: cover; background: var(--paper-2); }
+  .dest-trip__text { color: var(--ink-2); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .dest-trip__go { margin-left: auto; white-space: nowrap; text-decoration: none; border-bottom: 1px solid var(--ink); padding-bottom: 0.1rem; }
+  .dest-trip[data-count='0'] .dest-trip__go { display: none; }
+  @media (max-width: 999px) {
+    .dest-trip { position: fixed; left: 0.75rem; right: 0.75rem; bottom: 0.75rem; z-index: 40; min-height: 3.5rem; padding: 0.5rem 0.75rem; background: var(--ink); color: var(--paper); box-shadow: 0 14px 30px -16px rgb(20 25 30 / 0.6); transition: transform 280ms var(--ease-out), opacity 280ms var(--ease-out); }
+    .dest-trip__text { color: inherit; }
+    .dest-trip__panes img:nth-child(n + 3) { display: none; }
+    .dest-trip__go { color: var(--paper); border-color: var(--paper); min-height: 2.75rem; display: inline-flex; align-items: center; }
+    .dest-trip[data-count='0'] { transform: translateY(150%); opacity: 0; pointer-events: none; visibility: hidden; }
+    .dest:has(.dest-trip:not([data-count='0'])) .dest-next { padding-bottom: 5rem; }
   }
 
-  .dest-next { padding-bottom: var(--space-4); }
-  .dest-next__row { display: grid; grid-template-columns: 1fr; border-top: 1px solid var(--ink); }
-  .dest-next__link { display: grid; gap: 0.3rem; padding: var(--space-3) 0; text-decoration: none; border-bottom: 1px solid var(--rule); }
-  .dest-next__title { font-family: var(--font-display); font-size: var(--step-2); font-variation-settings: 'opsz' 48; line-height: 1.1; transition: transform var(--dur) var(--ease-out); }
-  .dest-next__link:hover .dest-next__title { transform: translateX(4px); }
-  @media (min-width: 900px) { .dest-next__row { grid-template-columns: repeat(3, 1fr); } .dest-next__link { border-bottom: 0; padding-right: var(--space-3); } .dest-next__link + .dest-next__link { border-left: 1px solid var(--rule); padding-left: var(--space-3); } }
+  .dest-words h1 { font-size: clamp(3rem, 2rem + 4.4vw, 5.75rem); line-height: 0.92; letter-spacing: -0.025em; overflow-wrap: anywhere; hyphens: auto; }
+  .dest-words__meta { margin-top: 0.9rem; font-family: var(--font-display); font-variant-caps: all-small-caps; letter-spacing: 0.12em; font-size: var(--step--1); color: var(--ink-2); }
+  .dest-words__lede { margin-top: var(--space-2); font-family: var(--font-display); font-style: italic; font-size: var(--step-1); line-height: 1.42; font-weight: 350; font-variation-settings: 'opsz' 24; color: var(--ink-2); max-width: 34ch; }
+  .dest-facts { margin: var(--space-3) 0 0; display: grid; gap: var(--space-2) var(--space-3); grid-template-columns: 1fr 1fr; }
+  .dest-facts div { border-top: 1px solid var(--rule); padding-top: 0.55rem; min-width: 0; }
+  .dest-facts dt { font-family: var(--font-display); font-variant-caps: all-small-caps; letter-spacing: 0.12em; font-size: var(--step--1); color: var(--ink-3); }
+  .dest-facts dd { margin: 0.45rem 0 0; font-size: var(--step--1); }
+  .dest-facts__when { grid-column: 1 / -1; }
+  @media (min-width: 640px) { .dest-facts { grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr) minmax(0, 1fr); } .dest-facts__when { grid-column: auto; } }
+  .dest-known { margin-top: var(--space-5); padding-top: var(--space-2); border-top: 1px solid var(--ink); }
+  .dest-known__h { font-size: var(--step-2); }
+  .dest-known ul { list-style: none; margin: 0.5rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr)); gap: 0.35rem 1.5rem; font-family: var(--font-display); font-size: var(--step-0); font-variation-settings: 'opsz' 24; }
+  .dest-known li { display: flex; align-items: baseline; gap: 0.6rem; }
+  .dest-known li::before { content: ''; flex: none; width: 5px; height: 5px; background: var(--ink); transform: translateY(-0.2em); }
+
+  .dest-acts { margin-top: clamp(2.25rem, 4vw, 3rem); scroll-margin-top: calc(var(--header-h) + 1rem); content-visibility: auto; contain-intrinsic-size: auto 2400px; }
+  .dest-next { content-visibility: auto; contain-intrinsic-size: auto 420px; }
+  :global(html[data-window-flight='open']) .dest-acts, :global(html[data-window-flight='open']) .dest-next { content-visibility: hidden; }
+  .dest-acts__head { display: grid; gap: 0.6rem; padding-bottom: var(--space-2); }
+  .dest-acts__head h2 { font-size: var(--step-3); }
+  .dest-acts__note { color: var(--ink-3); font-size: var(--step--1); max-width: 56ch; }
+  .dest-acts__none { margin-top: var(--space-2); }
+  .dest-acts__nojs { display: none; margin-top: var(--space-3); color: var(--ink-3); font-size: var(--step--1); }
+  @media (min-width: 1000px) {
+    .dest-acts :global(.act) { grid-template-columns: 8.5rem minmax(0, 1fr) auto; column-gap: 1.25rem; padding: 1.25rem 0; }
+    .dest-acts :global(.act__name) { font-size: var(--step-1); }
+    .dest-acts :global(.act__side) { grid-column: auto; flex-direction: column; align-items: flex-end; justify-content: space-between; text-align: right; }
+    .dest-acts :global(.act__price) { justify-items: end; }
+  }
+  @media (min-width: 1000px) and (max-width: 1279px) {
+    .dest-acts :global(.act) { grid-template-columns: 7rem minmax(0, 1fr); }
+    .dest-acts :global(.act__side) { grid-column: 1 / -1; flex-direction: row; align-items: center; text-align: left; }
+    .dest-acts :global(.act__price) { justify-items: start; }
+  }
+
+  @media (max-width: 999px) {
+    .dest-main { display: flex; flex-direction: column; }
+    .dest-acts { order: 1; }
+    .dest-facts { order: 2; margin-top: var(--space-5); }
+    .dest-known { order: 3; }
+    .dest-next { order: 4; }
+  }
+  .dest-next { margin-top: var(--space-5); padding-top: var(--space-3); border-top: 1px solid var(--ink); }
+  .dest-next__h { font-size: var(--step-2); }
+  .dest-next__near ul { list-style: none; padding: 0; margin: var(--space-2) 0 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+  .dest-next__near :global(.window__pic) { aspect-ratio: 4 / 3; }
+  .dest-next__name { display: block; margin-top: 0.5rem; font-family: var(--font-display); font-size: var(--step-1); font-variation-settings: 'opsz' 24; }
+  .dest-next__links { margin-top: var(--space-3); display: flex; flex-wrap: wrap; gap: 0.75rem 2rem; }
+  .dest-next__links a { display: inline-flex; align-items: center; min-height: 2.75rem; text-decoration: none; border-bottom: 1px solid var(--ink); font-size: var(--step--1); }
 </style>

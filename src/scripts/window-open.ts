@@ -49,7 +49,7 @@ function bezier(x1: number, y1: number, x2: number, y2: number) {
 }
 /** Leaves its window decisively, then settles long and precisely: no slow start, no overshoot. */
 const FLIGHT_EASE = bezier(0.32, 0, 0.12, 1);
-const HERO_SIZES = '(min-width: 900px) 88rem, 170vw';
+const HERO_SIZES = '(min-width: 1000px) 140vh, 113vw';
 const RETURN_KEY = 'site1.window.return';
 type ReturnInfo = { slug: string; box: Box; y: number; vw: number; vh: number; rest: boolean };
 const reduce = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -174,32 +174,18 @@ function headerHeight() {
   const h = document.querySelector('.site-header');
   return h ? h.getBoundingClientRect().height : 64;
 }
-/** The hero's rectangle on the destination page at scroll 0, measured from the same markup off-screen. */
-function measureHero(link: HTMLAnchorElement): Box {
+/** The hero's rectangle on the destination page at scroll 0, measured from the same markup off-screen.
+ *  The photograph sits first on phones and pinned in the left column from 1000px, so the words beside
+ *  it do not move it; only the frame, its caption line and the trip line under it are built. */
+function measureHero(): Box {
   const tpl = document.createElement('div');
   tpl.className = 'dest-measure';
   tpl.setAttribute('aria-hidden', 'true');
-  const header = document.createElement('header');
-  header.className = 'dest-hero';
-  const text = document.createElement('div');
-  text.className = 'wrap';
-  const eyebrow = document.createElement('p');
-  eyebrow.className = 'eyebrow';
-  eyebrow.textContent = `Destinations · ${link.dataset.destCountry ?? ''}`;
-  const h1 = document.createElement('h1');
-  h1.textContent = link.dataset.destName ?? '';
-  text.append(eyebrow, h1);
-  if (link.dataset.destLede) {
-    const lede = document.createElement('p');
-    lede.className = 'lede';
-    lede.textContent = link.dataset.destLede;
-    text.append(lede);
-  }
-  const win = document.createElement('div');
-  win.className = 'wrap dest-hero__window';
-  win.innerHTML = '<div class="window__frame"><div class="window__pic dest-hero__pic"></div></div>';
-  header.append(text, win);
-  tpl.append(header);
+  tpl.innerHTML =
+    '<article class="dest"><div class="wrap dest__grid"><figure class="dest-hero"><div class="dest-hero__window">' +
+    '<div class="window__frame"><div class="window__pic dest-hero__pic"></div></div>' +
+    '<figcaption class="window__label"><span class="label">M</span></figcaption></div>' +
+    '<div class="dest-trip">M</div></figure><div class="dest-main"></div></div></article>';
   document.body.append(tpl);
   const t = tpl.getBoundingClientRect();
   const p = boxOf(tpl.querySelector('.dest-hero__pic')!);
@@ -304,7 +290,7 @@ async function open(link: HTMLAnchorElement, keyboard: boolean) {
   // 1. Acknowledge at once, on the original window.
   pic.classList.add('is-lifting');
   prefetchSharp(link);
-  const target = measureHero(link);
+  const target = measureHero();
   const photo = new Photo(img.currentSrc || img.src, ratioOf(img), focalOf(img), target);
   const f = new Flight('open', link.dataset.windowLink!, new URL(link.href).pathname, photo);
   f.keyboard = keyboard;
@@ -364,8 +350,8 @@ function arriveOpen(f: Flight) {
   document.documentElement.classList.add('is-window-landing');
   const heroPic = document.querySelector<HTMLElement>(`[data-hero-pic="${f.slug}"]`);
   const heroImg = heroPic?.querySelector<HTMLImageElement>('img');
-  const text = [...document.querySelectorAll('.dest-hero > .wrap:first-child > *')];
-  const rest = [...document.querySelectorAll('.dest-hero__window .window__label, main > article > section, .site-footer')];
+  const text = [...document.querySelectorAll('.dest-words > *')];
+  const rest = [...document.querySelectorAll('.dest-hero__window .window__label, .dest-trip, .dest-main > :not(.dest-words), .site-footer')];
   clearLater(f, [...text, ...rest, ...(heroImg ? [heroImg] : [])]);
   f.restore.push(() => document.documentElement.classList.remove('is-window-landing'));
   if (!heroPic || !heroImg) {

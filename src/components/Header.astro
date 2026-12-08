@@ -1,5 +1,6 @@
 ---
 import { BRAND } from '../config/brand';
+import WindowMark from './WindowMark.astro';
 const path = Astro.url.pathname;
 const items = [
   { href: '/destinations', label: 'Destinations' },
@@ -10,23 +11,33 @@ const current = (href: string) => (path === href || path.startsWith(href + '/') 
 ---
 <header class="site-header" transition:persist="site-header">
   <div class="wrap site-header__inner">
-    <a class="brand" href="/" aria-label={`${BRAND.name} home`}>{BRAND.name}</a>
+    <a class="brand" href="/" aria-label={`${BRAND.name} home`}>
+      <WindowMark class="brand__mark" />
+      <span class="brand__name">{BRAND.name}</span>
+    </a>
     <nav class="nav" aria-label="Primary">
-      {items.map((i) => <a href={i.href} aria-current={current(i.href)}>{i.label}</a>)}
-      <details class="menu" data-menu>
-        <summary aria-label="Open menu">Menu</summary>
-        <div class="menu__panel">
-          {items.map((i) => <a href={i.href} aria-current={current(i.href)}>{i.label}</a>)}
-        </div>
-      </details>
+      <ul class="nav__list" role="list">
+        {items.map((i) => <li><a class="nav__link" href={i.href} aria-current={current(i.href)}>{i.label}</a></li>)}
+      </ul>
       <a class="trip-link" href="/my-trip" aria-current={current('/my-trip')} data-trip-link>
-        <span class="nav__text">My Trip</span>
+        <span class="trip-link__panes" data-trip-panes aria-hidden="true"></span>
+        <span class="trip-link__text">My Trip</span>
         <span class="trip-link__count" data-trip-count data-empty="true" aria-label="activities selected">0</span>
       </a>
+      <details class="menu" data-menu>
+        <summary class="menu__button"><span class="menu__lines" aria-hidden="true"></span><span>Menu</span></summary>
+        <div class="menu__panel">
+          <ul role="list">
+            {items.map((i) => <li><a href={i.href} aria-current={current(i.href)}>{i.label}</a></li>)}
+            <li><a href="/my-trip" aria-current={current('/my-trip')}>My Trip</a></li>
+          </ul>
+          <p class="menu__note">A person plans every trip. There is no payment on this site.</p>
+        </div>
+      </details>
     </nav>
   </div>
   <script>
-    // Close the mobile menu after navigating and when tapping elsewhere.
+    // Close the mobile menu after navigating, when tapping elsewhere, and on Escape.
     document.addEventListener('astro:page-load', () => {
       document.querySelectorAll<HTMLDetailsElement>('[data-menu]').forEach((m) => (m.open = false));
     });
@@ -34,6 +45,10 @@ const current = (href: string) => (path === href || path.startsWith(href + '/') 
       document.querySelectorAll<HTMLDetailsElement>('[data-menu][open]').forEach((m) => {
         if (!m.contains(e.target as Node)) m.open = false;
       });
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      document.querySelectorAll<HTMLDetailsElement>('[data-menu][open]').forEach((m) => { m.open = false; m.querySelector('summary')?.focus(); });
     });
   </script>
 </header>

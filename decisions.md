@@ -261,3 +261,63 @@
 - Why: a visitor who started the details should be one press from where they stopped
 - Rejected: always "Review My Trip"
 - Rests on: src/scripts/draft.ts; docs/09-homepage-redesign.md
+
+## 2026-12-09 · The other pages, the header and the footer keep the homepage's visual world and get new structures
+- Decided by: the designer
+- Why: the homepage is locked and shares the header and footer; one world keeps the site coherent
+- Rejected: a new look for the other pages, because the homepage would sit under a header and footer that no longer match it
+- Rests on: the designer's answer in the question round
+
+## 2026-12-09 · Destination pages pin the photograph in a tall window beside the list of things to do
+- Decided by: the designer, from three structures on the decision page (the sill, the pinned window, the spread)
+- Why: the place stays in view while the visitor chooses; the first activities and their Add buttons sit in the first viewport
+- Rejected: the sill (first Add further down on phones) and the spread (first Add below the fold)
+- Rests on: .impeccable/mocks/decision/pinned.html; .impeccable/surfaces/src-pages-destinations-slug-astro.md
+
+## 2026-12-09 · The window flight lands on the pinned window; its measurement builds the new markup off-screen
+- Decided by: Claude (default)
+- Why: the designer kept the landing animation and left the spot free; the measured box equals the real hero box at 1440, 1280, 1024, 768 and 390 wide
+- Rejected: keeping the old full-width hero only for the flight, because the page would open on a layout the visitor then loses
+- Rests on: measureHero() in src/scripts/window-open.ts; .shots/measure.mjs
+
+## 2026-12-09 · Places without a curated photograph show up to four of their catalogue activity photos as panes of one window, labelled as the catalogue's
+- Decided by: Claude (default)
+- Why: 29 of 51 places have no licensed photograph; an empty paper box told the visitor nothing, and the catalogue's own images are already shown, labelled, on activity rows
+- Rejected: the destinations' own image_url files, whose provenance is unrecorded; AI images, which the brief forbids for real places
+- Rests on: docs/01-inspection-report.md; decisions of 2026-12-06 on catalogue photos
+
+## 2026-12-09 · Best months are drawn as a twelve-month strip read from the catalogue's best_time text, with the text beside it
+- Decided by: Claude (default)
+- Why: 50 of 51 entries name month ranges; the strip lets visitors compare places and filter the index by travel month
+- Rejected: hiding the strip's source text, because "Varies by region" (United States) cannot be drawn and the words are the record
+- Rests on: src/lib/months.ts
+
+## 2026-12-09 · The destinations index groups places into five regions, with Türkiye under Europe and Egypt, Morocco and Tunisia under Africa and the Middle East
+- Decided by: Claude (default)
+- Why: 51 places read better in regions than as one grid; region is the first question most travellers answer
+- Rejected: continents (South Africa alone in Africa); grouping by the catalogue's categories, which 49 of 51 share
+- Rests on: src/lib/regions.ts
+
+## 2026-12-09 · The header keeps its 64 px height and adds a three-pixel ink rule above, a four-pane window mark, a framed current link and a My Trip window with the latest three choices
+- Decided by: Claude (default)
+- Why: the homepage wall and the window flight measure against the header height; the mark is independent of the temporary name
+- Rejected: a styled wordmark, for the reason logged on 2026-12-06
+- Rests on: src/components/Header.astro
+
+## 2026-12-09 · The footer is ink, carries the three plain promises and every destination A to Z, and shows contact details only from BRAND.contact
+- Decided by: Claude (default), pending the company's details
+- Why: the designer has contact details to add; nothing is invented meanwhile
+- Rejected: placeholder phone or email, which would be fabricated
+- Rests on: src/config/brand.ts
+
+## 2026-12-09 · Unknown destination slugs and unknown paths render a 404 page with a real photograph and ways back
+- Decided by: Claude (default)
+- Why: the old response was a blank 404
+- Rejected: redirecting to /destinations, which hides that the link was wrong
+- Rests on: src/pages/404.astro
+
+## 2026-12-09 · Labels above headings were removed from the redesigned pages; the builder keeps its chapter name for screen readers only
+- Decided by: Claude (default)
+- Why: the header's framed link and the builder's chapter rail already say where the visitor is
+- Rejected: keeping them, which repeated the heading beneath
+- Rests on: src/styles/builder.css

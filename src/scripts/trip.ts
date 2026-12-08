@@ -18,6 +18,8 @@ export type TripItem = {
 };
 type Stored = { items: TripItem[]; order?: string[]; updatedAt?: number };
 
+import { catalogueImage } from '../lib/activity';
+
 const KEY = 'site1.trip.v1';
 const EVENT = 'trip:change';
 let memory: Stored = { items: [] };
@@ -149,6 +151,21 @@ export function syncTripUI() {
   });
   document.querySelectorAll<HTMLElement>('[data-trip-cta]').forEach((el) => { el.hidden = n === 0; });
   document.querySelectorAll<HTMLElement>('[data-trip-empty-cta]').forEach((el) => { el.hidden = n > 0; });
+  // The header's trip window: the three most recent choices, as small panes.
+  const recent = [...items].sort((a, b) => b.addedAt - a.addedAt).filter((i) => i.img).slice(0, 3);
+  const key = recent.map((i) => i.id).join(',');
+  document.querySelectorAll<HTMLElement>('[data-trip-panes]').forEach((el) => {
+    if (el.dataset.key === key) return;
+    el.dataset.key = key;
+    el.replaceChildren(...recent.map((i) => {
+      const img = new Image(48, 36);
+      img.alt = '';
+      img.decoding = 'async';
+      img.referrerPolicy = 'no-referrer';
+      img.src = catalogueImage(i.img, 96, 72);
+      return img;
+    }));
+  });
   const ids = new Set(items.map((i) => i.id));
   document.querySelectorAll<HTMLButtonElement>('[data-add-activity]').forEach((btn) => {
     const selected = ids.has(btn.dataset.addActivity!);

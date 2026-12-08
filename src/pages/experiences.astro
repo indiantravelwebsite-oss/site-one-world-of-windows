@@ -1,6 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
-import ActivityRow from '../components/ActivityRow.astro';
+import ActivityTile from '../components/ActivityTile.astro';
 import { listAllActivities, listDestinations } from '../lib/catalogue';
 import { THEMES, themesOf, type ThemeKey } from '../lib/activity';
 
@@ -12,9 +12,9 @@ for (const a of live) for (const k of themesOf(a.name)) byTheme.get(k)!.push(a);
 
 const requested = Astro.url.searchParams.get('theme') as ThemeKey | null;
 const theme = THEMES.find((t) => t.key === requested) ?? null;
-const PREVIEW = 6;
+const PREVIEW = 4;
 
-// One activity per place first, so a theme's opening rows show its range of places, not one country.
+// One activity per place first, so a kind's opening tiles show its range of places, not one country.
 function spread(list: typeof live) {
   const seen = new Set<string>();
   const first = list.filter((a) => (seen.has(a.destination_id) ? false : (seen.add(a.destination_id), true)));
@@ -25,59 +25,149 @@ const sections = THEMES.map((t) => {
   const list = byTheme.get(t.key)!;
   return { ...t, count: list.length, places: new Set(list.map((a) => a.destination_id)).size, items: spread(list) };
 }).filter((t) => t.count > 0);
-const shown = theme ? sections.filter((s) => s.key === theme.key) : sections;
+// The overview's four tiles per kind: no activity leads two kinds.
+const usedLeads = new Set<string>();
+const previews = new Map(sections.map((s) => {
+  const pick = s.items.filter((a) => !usedLeads.has(a.id)).slice(0, PREVIEW);
+  pick.forEach((a) => usedLeads.add(a.id));
+  return [s.key, pick];
+}));
+const current = theme ? sections.find((s) => s.key === theme.key) ?? null : null;
+// The places in the chosen kind, most activities first.
+const placeCounts = current
+  ? [...current.items.reduce((m, a) => m.set(a.destination_id, (m.get(a.destination_id) ?? 0) + 1), new Map<string, number>())]
+      .sort((a, b) => b[1] - a[1] || dest.get(a[0])!.name.localeCompare(dest.get(b[0])!.name))
+  : [];
 ---
-<Base title={theme ? `${theme.name} · Experiences` : 'Experiences'} description="Real activities from the catalogue, grouped by what you would be doing.">
+<Base title={current ? `${current.name} · Experiences` : 'Experiences'} description="Real activities from the catalogue, grouped by what you would be doing.">
   <section class="xp" aria-labelledby="xp-title">
     <div class="wrap">
       <header class="xp__head">
-        <p class="eyebrow">{theme ? <a href="/experiences">Experiences</a> : 'Experiences'}</p>
-        <h1 id="xp-title">{theme ? theme.name : 'Start from what you would be doing.'}</h1>
-        <p class="lede">{theme
-          ? `${theme.blurb} ${byTheme.get(theme.key)!.length} activities in ${new Set(byTheme.get(theme.key)!.map((a) => a.destination_id)).size} places.`
-          : `${live.length} activities from the catalogue, grouped by the words in their names. Some sit in more than one group; every one is also on its destination's page.`}</p>
+        <h1 id="xp-title">{current ? current.name : 'Start from what you would be doing.'}</h1>
+        <p class="xp__lede">{current
+          ? `${current.blurb} ${current.count} activities in ${current.places} places.`
+          : `${live.length} activities from the catalogue, sorted into kinds by the words in their names. Some sit in more than one kind; every one is also on its destination’s page.`}</p>
       </header>
+    </div>
 
-      <nav class="xp__themes" aria-label="Kinds of experience">
+    <div class="wrap xp__layout">
+      <nav class="xp__rail" aria-label="Kinds of experience">
         <ul role="list">
-          <li><a href="/experiences" aria-current={!theme ? 'page' : undefined}>All kinds</a></li>
-          {sections.map((s) => <li><a href={`/experiences?theme=${s.key}`} aria-current={theme?.key === s.key ? 'page' : undefined}>{s.name} <span class="xp__n">{s.count}</span></a></li>)}
+          <li><a href="/experiences" aria-current={!current ? 'page' : undefined}><span>All kinds</span><span class="xp__n">{live.length}</span></a></li>
+          {sections.map((s) => <li><a href={`/experiences?theme=${s.key}`} aria-current={current?.key === s.key ? 'page' : undefined}><span>{s.name}</span><span class="xp__n">{s.count}</span></a></li>)}
         </ul>
       </nav>
 
-      {shown.map((s) => (
-        <section class="xp__theme" aria-labelledby={`t-${s.key}`}>
-          <header class="xp__theme-head">
-            <h2 id={`t-${s.key}`}>{theme ? 'Every activity' : s.name}</h2>
-            {!theme && <p>{s.blurb} <span class="xp__meta">{s.count} activities · {s.places} places</span></p>}
-          </header>
-          <ul class="acts" role="list">
-            {(theme ? s.items : s.items.slice(0, PREVIEW)).map((a) => <ActivityRow activity={a} destination={dest.get(a.destination_id)!} showPlace headingLevel="h3" details={false} idSuffix={s.key} />)}
-          </ul>
-          {!theme && s.count > PREVIEW && <a class="xp__all" href={`/experiences?theme=${s.key}`}>All {s.count} in {s.name.toLowerCase()} <span aria-hidden="true">→</span></a>}
-        </section>
-      ))}
-      <p class="xp__nojs" data-nojs hidden>Adding activities to My Trip needs JavaScript. Every activity can still be read here.</p>
+      <div class="xp__main">
+        {current ? (
+          <section aria-labelledby="xp-every">
+            <h2 id="xp-every" class="visually-hidden">Every activity in {current.name.toLowerCase()}</h2>
+            <fieldset class="xp__places" data-js-only>
+              <legend>Places</legend>
+              <div class="xp__chips">
+                <label class="xp__chip"><input type="radio" name="place" value="" checked data-xp-place /><span>All {current.places}</span></label>
+                {placeCounts.map(([slug, c]) => <label class="xp__chip"><input type="radio" name="place" value={slug} data-xp-place /><span>{dest.get(slug)!.name} <span class="xp__n">{c}</span></span></label>)}
+              </div>
+            </fieldset>
+            <p class="xp__status" aria-live="polite" data-xp-status></p>
+            <ul class="tiles xp__tiles" role="list" data-xp-tiles>
+              {current.items.map((a) => <ActivityTile activity={a} destination={dest.get(a.destination_id)!} idSuffix={current.key} />)}
+            </ul>
+          </section>
+        ) : (
+          sections.map((s) => (
+            <section class="xp__kind" aria-labelledby={`k-${s.key}`}>
+              <header class="xp__kind-head">
+                <h2 id={`k-${s.key}`}><a href={`/experiences?theme=${s.key}`}>{s.name}</a></h2>
+                <p class="xp__kind-meta">{s.count} activities · {s.places} places</p>
+                <p class="xp__kind-blurb">{s.blurb}</p>
+              </header>
+              <ul class="tiles xp__tiles" role="list">
+                {previews.get(s.key)!.map((a) => <ActivityTile activity={a} destination={dest.get(a.destination_id)!} idSuffix={s.key} />)}
+              </ul>
+              {s.count > PREVIEW && <a class="xp__all" href={`/experiences?theme=${s.key}`}>All {s.count} in {s.name.toLowerCase()} <span aria-hidden="true">→</span></a>}
+            </section>
+          ))
+        )}
+        <p class="xp__nojs" data-nojs hidden>Adding activities to My Trip needs JavaScript. Every activity can still be read here.</p>
+      </div>
     </div>
   </section>
+
+  <script>
+    function setup() {
+      const tiles = document.querySelector<HTMLElement>('[data-xp-tiles]');
+      const radios = [...document.querySelectorAll<HTMLInputElement>('[data-xp-place]')];
+      if (!tiles || !radios.length) return;
+      const status = document.querySelector<HTMLElement>('[data-xp-status]')!;
+      const all = [...tiles.querySelectorAll<HTMLElement>('.tile')];
+      const apply = (write = true) => {
+        const v = radios.find((r) => r.checked)?.value ?? '';
+        let n = 0;
+        for (const t of all) { const ok = !v || t.dataset.place === v; t.hidden = !ok; if (ok) n++; }
+        status.textContent = v ? `${n} of ${all.length} shown` : '';
+        if (write) {
+          const u = new URL(location.href);
+          if (v) u.searchParams.set('place', v); else u.searchParams.delete('place');
+          history.replaceState(history.state, '', u);
+        }
+      };
+      const p = new URLSearchParams(location.search).get('place');
+      if (p) radios.forEach((r) => { r.checked = r.value === p; });
+      if (!radios.some((r) => r.checked)) radios[0].checked = true;
+      radios.forEach((r) => r.addEventListener('change', () => apply()));
+      if (p) apply(false);
+    }
+    document.addEventListener('astro:page-load', setup);
+  </script>
 </Base>
 
 <style>
-  .xp { padding-block: clamp(2.5rem, 6vw, 5rem) var(--space-5); }
-  .xp__head { max-width: 50rem; }
-  .xp__head h1 { margin-top: 0.5rem; max-width: 15ch; }
-  .xp__head .lede { margin-top: var(--space-2); max-width: 48ch; }
-  .xp__themes { position: sticky; top: var(--header-h); z-index: 5; margin: var(--space-4) calc(-1 * var(--gutter)) 0; padding: 0.6rem var(--gutter); background: color-mix(in srgb, var(--paper) 94%, transparent); border-bottom: 1px solid var(--rule-soft); overflow-x: auto; scrollbar-width: none; }
-  .xp__themes ul { list-style: none; padding: 0; margin: 0; display: flex; gap: 0.4rem; width: max-content; }
-  .xp__themes a { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.5rem; padding: 0.35rem 0.85rem; border: 1px solid var(--rule); border-radius: 999px; text-decoration: none; font-size: var(--step--1); white-space: nowrap; }
-  .xp__themes a:hover { border-color: var(--ink); }
-  .xp__themes a[aria-current='page'] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
-  .xp__n { color: var(--ink-3); font-variant-numeric: tabular-nums; }
-  .xp__themes a[aria-current='page'] .xp__n { color: color-mix(in srgb, var(--paper) 70%, transparent); }
-  .xp__theme { margin-top: clamp(3rem, 7vw, 5.5rem); }
-  .xp__theme-head { display: grid; gap: 0.5rem; margin-bottom: var(--space-3); max-width: 48rem; }
-  .xp__theme-head p { color: var(--ink-2); }
-  .xp__meta { display: block; color: var(--ink-3); font-size: var(--step--1); margin-top: 0.2rem; }
-  .xp__all { display: inline-block; margin-top: var(--space-3); text-decoration: none; border-bottom: 1px solid var(--ink); padding-bottom: 0.15rem; font-size: var(--step--1); }
+  .xp { padding-top: clamp(2.5rem, 6vw, 5rem); }
+  .xp__head { display: grid; gap: var(--space-2); padding-bottom: clamp(2rem, 4vw, 3rem); border-bottom: 1px solid var(--ink); }
+  .xp__head h1 { font-size: clamp(2.6rem, 1.6rem + 4.2vw, 5.4rem); line-height: 0.95; letter-spacing: -0.02em; max-width: 14ch; }
+  .xp__lede { font-family: var(--font-display); font-size: var(--step-1); font-weight: 350; font-variation-settings: 'opsz' 24; line-height: 1.4; color: var(--ink-2); max-width: 44ch; }
+  @media (min-width: 1000px) { .xp__head { grid-template-columns: 7fr 4fr; align-items: end; column-gap: var(--space-4); } }
+
+  .xp__layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
+  .xp__rail { position: sticky; top: var(--header-h); z-index: 10; margin-inline: calc(-1 * var(--gutter)); padding: 0.6rem var(--gutter); background: color-mix(in srgb, var(--paper) 96%, transparent); backdrop-filter: blur(6px); border-bottom: 1px solid var(--rule-soft); overflow-x: auto; scrollbar-width: none; }
+  .xp__rail ul { list-style: none; margin: 0; padding: 0; display: flex; gap: 0.35rem; width: max-content; }
+  .xp__rail a { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; padding: 0 0.85rem; border: 1px solid var(--rule); text-decoration: none; font-size: var(--step--1); white-space: nowrap; }
+  .xp__rail a:hover { border-color: var(--ink); }
+  .xp__rail a[aria-current='page'] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .xp__n { color: var(--ink-3); font-variant-numeric: tabular-nums; font-size: 0.85em; }
+  .xp__rail a[aria-current='page'] .xp__n { color: color-mix(in srgb, var(--paper) 70%, var(--ink)); }
+  @media (min-width: 1100px) {
+    .xp__layout { grid-template-columns: 16.5rem minmax(0, 1fr); column-gap: clamp(2rem, 4vw, 4rem); align-items: start; }
+    .xp__rail { top: calc(var(--header-h) + 1.5rem); margin: var(--space-4) 0 0; padding: 0; background: none; backdrop-filter: none; border: 0; overflow: visible; }
+    .xp__rail ul { display: grid; gap: 0; width: auto; border-top: 1px solid var(--ink); }
+    .xp__rail li { border-bottom: 1px solid var(--rule-soft); }
+    .xp__rail a { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; white-space: normal; border: 0; padding: 0.7rem 0.6rem; min-height: 2.9rem; line-height: 1.25; font-family: var(--font-display); font-size: var(--step-0); font-variation-settings: 'opsz' 24; }
+    .xp__rail a:hover { background: var(--paper-2); }
+  }
+
+  .xp__main { min-width: 0; padding-top: var(--space-4); }
+  .xp__kind + .xp__kind { margin-top: clamp(3rem, 6vw, 5rem); }
+  .xp__kind-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.35rem 1rem; align-items: baseline; padding-bottom: 0.8rem; margin-bottom: var(--space-3); border-bottom: 1px solid var(--rule); }
+  .xp__kind-head h2 { font-size: var(--step-3); }
+  .xp__kind-head h2 a { text-decoration: none; }
+  .xp__kind-head h2 a:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.1em; }
+  .xp__kind-meta { color: var(--ink-3); font-size: var(--step--1); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .xp__kind-blurb { grid-column: 1 / -1; color: var(--ink-2); max-width: 60ch; }
+  .xp__all { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.75rem; margin-top: var(--space-2); text-decoration: none; border-bottom: 1px solid var(--ink); font-size: var(--step--1); }
+  @media (min-width: 1300px) { .xp__tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+  .xp__places { border: 0; padding: 0; margin: 0 0 var(--space-3); min-width: 0; }
+  .xp__places legend { padding: 0; margin-bottom: 0.4rem; font-family: var(--font-display); font-variant-caps: all-small-caps; letter-spacing: 0.12em; font-size: var(--step--1); color: var(--ink-2); }
+  .xp__chips { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+  .xp__chip { position: relative; }
+  .xp__chip input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+  .xp__chip > span { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.5rem; padding: 0 0.8rem; border: 1px solid var(--rule); font-size: var(--step--1); white-space: nowrap; }
+  .xp__chip:hover > span { border-color: var(--ink); }
+  .xp__chip input:checked + span { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .xp__chip input:checked + span .xp__n { color: color-mix(in srgb, var(--paper) 70%, var(--ink)); }
+  .xp__chip input:focus-visible + span { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .xp__status { min-height: 1.5em; margin-bottom: var(--space-2); font-size: var(--step--1); color: var(--ink-3); }
+  .xp__status:empty { display: none; }
   .xp__nojs { display: none; margin-top: var(--space-3); color: var(--ink-3); }
 </style>

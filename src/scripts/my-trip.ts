@@ -14,6 +14,28 @@ let abort: AbortController | null = null;
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 const title = (slug: string) => slug.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+/** Curated photographs by slug, written into the page by the server (src/pages/my-trip/index.astro). */
+type PlacePhoto = { src: string; pos: string };
+let photos: Record<string, PlacePhoto> | null = null;
+function photoOf(slug: string, first?: TripItem): { src: string; pos: string; catalogue: boolean } | null {
+  photos ??= JSON.parse(document.getElementById('place-photos')?.textContent ?? '{}');
+  const p = photos![slug];
+  if (p) return { ...p, catalogue: false };
+  const src = catalogueImage(first?.img, 480, 360);
+  return src ? { src, pos: '50% 50%', catalogue: true } : null;
+}
+function placeName(g: { slug: string; items: TripItem[] }) { return g.items[0]?.dest ?? title(g.slug); }
+
+function routeHtml(groups: { slug: string; items: TripItem[] }[]) {
+  if (groups.length === 0) return '';
+  return `<ol class="route" role="list" aria-label="Places in your trip, in order">${groups.map((g, i) => {
+    const ph = photoOf(g.slug, g.items[0]);
+    return `<li class="route__stop"><a href="#tg-${esc(g.slug)}" class="route__link">
+      <span class="route__pic">${ph ? `<img src="${esc(ph.src)}" alt="" style="object-position:${esc(ph.pos)}" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : ''}</span>
+      <span class="route__text"><span class="route__n">${i + 1}</span><span class="route__name">${esc(placeName(g))}</span><span class="route__count">${plural(g.items.length, 'activity', 'activities')}</span></span>
+    </a></li>`;
+  }).join('')}</ol>`;
+}
 
 function itemHtml(i: TripItem) {
   const src = catalogueImage(i.img, 240, 180);
@@ -33,7 +55,10 @@ function groupHtml(g: { slug: string; items: TripItem[] }, index: number, total:
       <button type="button" class="tg__move" data-move="-1" data-slug="${esc(g.slug)}" ${index === 0 ? 'disabled' : ''} aria-label="Move ${esc(name)} earlier"><span aria-hidden="true">↑</span> Earlier</button>
       <button type="button" class="tg__move" data-move="1" data-slug="${esc(g.slug)}" ${index === total - 1 ? 'disabled' : ''} aria-label="Move ${esc(name)} later"><span aria-hidden="true">↓</span> Later</button>
     </div>` : '';
+  const ph = photoOf(g.slug, first);
   return `<section class="tg" data-slug="${esc(g.slug)}" data-flip-id="${esc(g.slug)}" aria-labelledby="tg-${esc(g.slug)}">
+    <a class="tg__window" href="/destinations/${esc(g.slug)}" tabindex="-1" aria-hidden="true"><span class="tg__pic">${ph ? `<img src="${esc(ph.src)}" alt="" style="object-position:${esc(ph.pos)}" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : ''}</span>${ph?.catalogue ? '<span class="tg__credit">Catalogue photo</span>' : ''}</a>
+    <div class="tg__body">
     <header class="tg__head">
       ${total > 1 ? `<span class="tg__num" aria-hidden="true">${String(index + 1).padStart(2, '0')}</span>` : ''}
       <div class="tg__title"><h2 class="tg__place" id="tg-${esc(g.slug)}" tabindex="-1">${esc(name)}</h2>
@@ -41,7 +66,8 @@ function groupHtml(g: { slug: string; items: TripItem[] }, index: number, total:
       ${order}
     </header>
     <ol class="tg__items" role="list">${g.items.map(itemHtml).join('')}</ol>
-    <a class="tg__more" href="/destinations/${esc(g.slug)}#activities">More in ${esc(name)}</a>
+    <a class="tg__more" href="/destinations/${esc(g.slug)}#activities">More in ${esc(name)} <span aria-hidden="true">→</span></a>
+    </div>
   </section>`;
 }
 
@@ -72,6 +98,8 @@ function render() {
       <button class="ti__remove" type="button" data-remove="${esc(p.id)}" aria-label="Remove ${esc(name)}">Remove</button></div></li>`;
   }).join('');
 
+  const route = document.querySelector<HTMLElement>('[data-route]');
+  if (route) route.innerHTML = groups.length > 1 ? routeHtml(groups) : '';
   const host = root.querySelector<HTMLElement>('[data-groups]')!;
   host.innerHTML = groups.map((g, i) => groupHtml(g, i, groups.length)).join('') +
     (n ? `<div class="mytrip__end"><a class="btn" href="/my-trip/details">${hasDraft() ? 'Continue the details' : 'Plan the details'} <span class="btn__arrow" aria-hidden="true">→</span></a></div>` : '');

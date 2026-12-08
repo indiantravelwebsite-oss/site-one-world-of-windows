@@ -1,116 +1,219 @@
 ---
 import Base from '../../layouts/Base.astro';
 import WindowImage from '../../components/WindowImage.astro';
-import { listDestinations, activityCounts } from '../../lib/catalogue';
+import Almanac from '../../components/Almanac.astro';
+import { listDestinations, activityCounts, listAllActivities } from '../../lib/catalogue';
 import { photoFor } from '../../lib/images';
-import { countryAfter } from '../../lib/activity';
+import { countryAfter, catalogueImage } from '../../lib/activity';
+import { REGIONS, regionOf } from '../../lib/regions';
+import { MONTHS, goodMonths } from '../../lib/months';
 
-const destinations = await listDestinations();
-const counts = await activityCounts();
-const hay = (d: (typeof destinations)[number]) => [d.name, d.country, d.tag, d.tagline, ...(d.categories ?? []), ...(d.highlights ?? [])].filter(Boolean).join(' ').toLowerCase();
-const pictured = destinations.filter((d) => photoFor(d.slug));
+const [destinations, counts, activities] = await Promise.all([listDestinations(), activityCounts(), listAllActivities()]);
 const n = (slug: string) => counts.get(slug) ?? 0;
+// Up to four catalogue photos per place, for places without a curated photograph.
+const panes = new Map<string, string[]>();
+for (const a of activities) {
+  if (!a.image_url) continue;
+  const list = panes.get(a.destination_id) ?? [];
+  if (list.length < 4) { list.push(a.image_url); panes.set(a.destination_id, list); }
+}
+const hay = (d: (typeof destinations)[number]) => [d.name, d.country, d.tag, d.tagline, ...(d.highlights ?? [])].filter(Boolean).join(' ').toLowerCase();
+const regionKey = (r: string) => r.toLowerCase().replace(/[^a-z]+/g, '-').replace(/^-|-$/g, '');
+const groups = REGIONS.map((r) => ({ name: r, key: regionKey(r), places: destinations.filter((d) => regionOf(d.slug) === r) })).filter((g) => g.places.length);
+const unplaced = destinations.filter((d) => !regionOf(d.slug));
+if (unplaced.length) groups.push({ name: 'Elsewhere' as never, key: 'elsewhere', places: unplaced });
+const SHORT: Record<string, string> = { 'Africa and the Middle East': 'Africa & Middle East', 'The Americas and the Caribbean': 'Americas', 'Australia and New Zealand': 'Australia & NZ' };
+const pictured = destinations.filter((d) => photoFor(d.slug)).length;
 ---
-<Base title="All destinations" description="Every destination in the catalogue, and the activities listed for each.">
+<Base title="Destinations" description={`All ${destinations.length} destinations in the catalogue, by region, with the months each is best visited.`}>
   <section class="dx" aria-labelledby="dx-title">
     <div class="wrap">
       <header class="dx__head">
-        <p class="eyebrow">Destinations</p>
-        <h1 id="dx-title">Every place in the catalogue.</h1>
-        <p class="lede">{destinations.length} destinations, each opening onto the activities the catalogue lists there. Add any of them to My Trip, from as many places as you like.</p>
+        <h1 id="dx-title">{destinations.length} places to look through.</h1>
+        <p class="dx__lede">Each one opens onto the things you can do there. Narrow them by region, by name, or by the month you hope to travel.</p>
       </header>
+    </div>
 
-      <form class="dx__search" role="search" onsubmit="return false">
-        <label for="dest-search">Search by place, country or interest</label>
-        <input id="dest-search" type="search" placeholder="For example “beach”, “Japan” or “castles”" autocomplete="off" enterkeyhint="search" data-dest-search />
-        <p class="dx__count" aria-live="polite" data-dest-count>All {destinations.length} shown</p>
+    <div class="dx__bar" data-js-only>
+      <form class="wrap dx__controls" role="search" onsubmit="return false" aria-label="Filter destinations">
+        <div class="dx__field dx__field--q">
+          <label for="dx-q">Place, country or interest</label>
+          <input id="dx-q" type="search" placeholder="Beaches, Japan, castles…" autocomplete="off" enterkeyhint="search" data-dx-q />
+        </div>
+        <fieldset class="dx__field dx__regions">
+          <legend>Region</legend>
+          <div class="dx__chips">
+            <label class="dx__chip"><input type="radio" name="region" value="" checked data-dx-region /><span>All</span></label>
+            {groups.map((g) => <label class="dx__chip"><input type="radio" name="region" value={g.key} data-dx-region aria-label={g.name} /><span>{SHORT[g.name] ?? g.name}</span></label>)}
+          </div>
+        </fieldset>
+        <div class="dx__field dx__field--m">
+          <label for="dx-m">Travelling in</label>
+          <select id="dx-m" data-dx-month>
+            <option value="">Any month</option>
+            {MONTHS.map((m, i) => <option value={i}>{['January','February','March','April','May','June','July','August','September','October','November','December'][i]}</option>)}
+          </select>
+        </div>
       </form>
+      <p class="wrap dx__status" aria-live="polite" data-dx-status>All {destinations.length} places shown</p>
+    </div>
 
-      <section class="dx__windows" aria-labelledby="dx-pictured" data-dest-section>
-        <h2 id="dx-pictured" class="visually-hidden">Destinations with a photograph</h2>
-        <ul class="dx__grid" role="list">
-          {pictured.map((d, i) => {
-            const photo = photoFor(d.slug)!;
-            return (
-              <li class:list={['dx__item', i % 7 === 0 && 'dx__item--wide']} data-dest-item data-haystack={hay(d)}>
-                <a class="window" href={`/destinations/${d.slug}`}>
-                  <div class="window__frame"><WindowImage photo={photo} variant="landscape" sizes={i % 7 === 0 ? '(min-width: 1000px) min(88rem, 94vw), 100vw' : '(min-width: 1000px) 28vw, (min-width: 600px) 46vw, 100vw'} /></div>
-                  <span class="window__label">
-                    <span><span class="window__place">{d.name}</span><span class="window__country">{countryAfter(d.name, d.country) ? `${countryAfter(d.name, d.country)} · ` : ''}{d.tag}</span></span>
-                    <span class="label">{n(d.slug)} activities</span>
-                  </span>
-                </a>
-              </li>
-            );
-          })}
-        </ul>
-      </section>
-
-      <section class="dx__index" aria-labelledby="dx-all" data-dest-section>
-        <h2 id="dx-all">Every destination, A to Z</h2>
-        <ul class="dx__rows" role="list">
-          {destinations.map((d) => (
-            <li data-dest-item data-haystack={hay(d)}>
-              <a href={`/destinations/${d.slug}`} class="dx__row">
-                <span class="dx__name">{d.name}</span>
-                <span class="dx__where">{countryAfter(d.name, d.country) || d.tag}</span>
-                <span class="dx__n">{n(d.slug)}<span class="visually-hidden"> activities</span></span>
-              </a>
-            </li>
-          ))}
-        </ul>
-      </section>
-      <p class="prose dx__none" data-dest-none hidden>Nothing matches that. Try a country, or an interest such as “beach”, “temple” or “mountain”.</p>
+    <div class="wrap">
+      {groups.map((g) => (
+        <section class="dx__region" aria-labelledby={`r-${g.key}`} data-dx-section={g.key}>
+          <header class="dx__region-head">
+            <h2 id={`r-${g.key}`}>{g.name}</h2>
+            <p class="dx__region-n"><span data-dx-shown>{g.places.length}</span> {g.places.length === 1 ? 'place' : 'places'}</p>
+          </header>
+          <ul class="dx__grid" role="list">
+            {g.places.map((d) => {
+              const photo = photoFor(d.slug);
+              const imgs = panes.get(d.slug) ?? [];
+              const where = countryAfter(d.name, d.country);
+              return (
+                <li class="dx__item" data-dx-item data-haystack={hay(d)} data-months={[...goodMonths(d.best_time)].join(',')}>
+                  <a class="window dx__window" href={`/destinations/${d.slug}`}>
+                    <div class="window__frame">
+                      {photo ? (
+                        <WindowImage photo={photo} variant="landscape" sizes="(min-width: 1200px) 22rem, (min-width: 640px) 46vw, 92vw" class="dx__pic" />
+                      ) : imgs.length ? (
+                        <div class:list={['dx__panes', `dx__panes--${Math.min(imgs.length, 4)}`]}>
+                          {imgs.map((src) => <img src={catalogueImage(src, 320, 240)} alt="" width="320" height="240" loading="lazy" decoding="async" referrerpolicy="no-referrer" />)}
+                        </div>
+                      ) : (
+                        <div class="dx__blank"><span>{d.tag ?? d.name}</span></div>
+                      )}
+                    </div>
+                    <span class="dx__label">
+                      <span class="dx__name">{d.name}</span>
+                      <span class="dx__meta">{where ? `${where} · ` : ''}{n(d.slug)} {n(d.slug) === 1 ? 'thing' : 'things'} to do</span>
+                    </span>
+                  </a>
+                  <Almanac text={d.best_time} size="mini" class="dx__months" />
+                  {!photo && imgs.length > 0 && <span class="dx__credit">Catalogue photos</span>}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ))}
+      <div class="dx__none" data-dx-none hidden>
+        <p class="dx__none-title">No place matches all of that.</p>
+        <p>Try another month or region, or a broader word such as “beach”, “temple” or “mountain”.</p>
+        <button class="btn btn--ghost" type="button" data-dx-reset>Show every place</button>
+      </div>
+      <p class="dx__foot">{pictured} of {destinations.length} places have a photograph chosen for this site; the others show photos from the catalogue's own listings. Best months are the catalogue's.</p>
     </div>
   </section>
 
   <script>
     function setup() {
-      const input = document.querySelector<HTMLInputElement>('[data-dest-search]');
-      if (!input) return;
-      const total = document.querySelectorAll('.dx__rows [data-dest-item]').length;
-      const count = document.querySelector<HTMLElement>('[data-dest-count]')!;
-      const none = document.querySelector<HTMLElement>('[data-dest-none]')!;
-      const apply = () => {
-        const q = input.value.trim().toLowerCase();
-        document.querySelectorAll<HTMLElement>('[data-dest-item]').forEach((it) => { it.hidden = !!q && !(it.dataset.haystack ?? '').includes(q); });
-        const shown = document.querySelectorAll('.dx__rows [data-dest-item]:not([hidden])').length;
-        document.querySelectorAll<HTMLElement>('[data-dest-section]').forEach((s) => { s.hidden = !s.querySelector('[data-dest-item]:not([hidden])'); });
-        count.textContent = q ? `${shown} of ${total} match` : `All ${total} shown`;
+      const root = document.querySelector<HTMLElement>('.dx');
+      if (!root) return;
+      const q = root.querySelector<HTMLInputElement>('[data-dx-q]')!;
+      const month = root.querySelector<HTMLSelectElement>('[data-dx-month]')!;
+      const radios = [...root.querySelectorAll<HTMLInputElement>('[data-dx-region]')];
+      const status = root.querySelector<HTMLElement>('[data-dx-status]')!;
+      const none = root.querySelector<HTMLElement>('[data-dx-none]')!;
+      const items = [...root.querySelectorAll<HTMLElement>('[data-dx-item]')];
+      const sections = [...root.querySelectorAll<HTMLElement>('[data-dx-section]')];
+      const names = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+
+      const params = new URLSearchParams(location.search);
+      q.value = params.get('q') ?? '';
+      month.value = params.get('month') ?? '';
+      const r0 = params.get('region') ?? '';
+      radios.forEach((r) => { r.checked = r.value === r0; });
+      if (!radios.some((r) => r.checked)) radios[0].checked = true;
+
+      const apply = (write = true) => {
+        const text = q.value.trim().toLowerCase();
+        const m = month.value;
+        const region = radios.find((r) => r.checked)?.value ?? '';
+        let shown = 0;
+        for (const s of sections) {
+          let inSection = 0;
+          const regionOk = !region || s.dataset.dxSection === region;
+          for (const it of s.querySelectorAll<HTMLElement>('[data-dx-item]')) {
+            const months = (it.dataset.months ?? '').split(',').filter(Boolean);
+            const ok = regionOk && (!text || (it.dataset.haystack ?? '').includes(text)) && (!m || months.includes(m));
+            it.hidden = !ok;
+            it.querySelectorAll('.almanac__m').forEach((el) => el.classList.toggle('is-pick', !!m && (el as HTMLElement).dataset.m === m));
+            if (ok) inSection++;
+          }
+          s.hidden = inSection === 0;
+          const n = s.querySelector('[data-dx-shown]');
+          if (n) n.textContent = String(inSection);
+          shown += inSection;
+        }
+        const filtered = !!(text || m || region);
+        status.textContent = filtered
+          ? `${shown} of ${items.length} ${shown === 1 ? 'place' : 'places'}${m ? `, best in ${names[+m]}` : ''}`
+          : `All ${items.length} places shown`;
         none.hidden = shown > 0;
+        if (write) {
+          const p = new URLSearchParams();
+          if (text) p.set('q', q.value.trim());
+          if (region) p.set('region', region);
+          if (m) p.set('month', m);
+          const url = `${location.pathname}${p.size ? `?${p}` : ''}`;
+          history.replaceState(history.state, '', url);
+        }
       };
-      input.addEventListener('input', apply);
-      const q = new URLSearchParams(location.search).get('q');
-      if (q) { input.value = q; apply(); }
+      q.addEventListener('input', () => apply());
+      month.addEventListener('change', () => apply());
+      radios.forEach((r) => r.addEventListener('change', () => apply()));
+      root.querySelector('[data-dx-reset]')?.addEventListener('click', () => { q.value = ''; month.value = ''; radios[0].checked = true; apply(); q.focus(); });
+      if (q.value || month.value || r0) apply(false);
     }
     document.addEventListener('astro:page-load', setup);
   </script>
 </Base>
 
 <style>
-  .dx { padding-block: clamp(2.5rem, 6vw, 5rem) var(--space-5); }
-  .dx__head h1 { margin-top: 0.5rem; max-width: 14ch; }
-  .dx__head .lede { margin-top: var(--space-2); }
-  .dx__search { margin-top: var(--space-4); display: grid; gap: 0.5rem; max-width: 34rem; }
-  .dx__search label { font-size: var(--step--1); color: var(--ink-2); }
-  .dx__search input { font: inherit; font-size: max(16px, var(--step-0)); padding: 0.85rem 1rem; border: 1px solid var(--rule); background: var(--paper); border-radius: 2px; min-height: 3.1rem; }
-  .dx__search input:focus { outline: 2px solid var(--ink); outline-offset: 1px; border-color: var(--ink); }
-  .dx__count { color: var(--ink-3); font-size: var(--step--1); }
-  .dx__windows { margin-top: var(--space-4); }
-  .dx__grid { list-style: none; padding: 0; margin: 0; display: grid; gap: clamp(1.5rem, 3vw, 2.5rem) clamp(1rem, 2vw, 2rem); grid-template-columns: 1fr; }
-  .dx__item :global(.window__pic) { aspect-ratio: 3 / 2; }
-  @media (min-width: 600px) { .dx__grid { grid-template-columns: 1fr 1fr; } .dx__item--wide { grid-column: span 2; } .dx__item--wide :global(.window__pic) { aspect-ratio: 21 / 9; } }
-  @media (min-width: 1000px) { .dx__grid { grid-template-columns: repeat(3, 1fr); } .dx__item--wide { grid-column: 1 / -1; } }
-  .dx__index { margin-top: clamp(4rem, 9vw, 7rem); }
-  .dx__index h2 { font-size: var(--step-2); padding-bottom: 0.7rem; border-bottom: 1px solid var(--ink); }
-  .dx__rows { list-style: none; padding: 0; margin: 0; columns: 1; column-gap: clamp(1.5rem, 3vw, 3rem); }
-  @media (min-width: 700px) { .dx__rows { columns: 2; } }
-  @media (min-width: 1100px) { .dx__rows { columns: 3; } }
-  .dx__rows li { break-inside: avoid; }
-  .dx__row { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'name n' 'where n'; column-gap: 1rem; padding: 0.6rem 0; border-bottom: 1px solid var(--rule-soft); text-decoration: none; }
-  .dx__row:hover .dx__name { text-decoration: underline; text-underline-offset: 0.18em; }
-  .dx__name { grid-area: name; font-family: var(--font-display); font-size: var(--step-1); font-variation-settings: 'opsz' 24; line-height: 1.2; }
-  .dx__where { grid-area: where; color: var(--ink-3); font-size: var(--step--1); }
-  .dx__n { grid-area: n; align-self: center; color: var(--ink-3); font-size: var(--step--1); font-variant-numeric: tabular-nums; }
-  .dx__none { margin-top: var(--space-3); }
+  .dx { padding-top: clamp(2.5rem, 6vw, 5rem); }
+  .dx__head { display: grid; gap: var(--space-2); }
+  .dx__head h1 { max-width: 13ch; font-size: clamp(2.6rem, 1.6rem + 4.6vw, 5.6rem); line-height: 0.95; letter-spacing: -0.02em; }
+  .dx__lede { font-family: var(--font-display); font-size: var(--step-1); font-weight: 350; font-variation-settings: 'opsz' 24; color: var(--ink-2); max-width: 40ch; line-height: 1.4; }
+  @media (min-width: 1000px) { .dx__head { grid-template-columns: 7fr 4fr; align-items: end; column-gap: var(--space-4); } }
+
+  .dx__bar { position: sticky; top: var(--header-h); z-index: 20; margin-top: clamp(2rem, 5vw, 3.5rem); background: color-mix(in srgb, var(--paper) 96%, transparent); backdrop-filter: blur(6px); border-block: 1px solid var(--ink); }
+  .dx__controls { display: grid; gap: 0.75rem 1.5rem; padding-block: 0.85rem 0.55rem; grid-template-columns: 1fr; }
+  .dx__field { display: grid; gap: 0.3rem; border: 0; padding: 0; margin: 0; min-width: 0; }
+  .dx__field > label, .dx__field legend { font-family: var(--font-display); font-variant-caps: all-small-caps; letter-spacing: 0.12em; font-size: var(--step--1); color: var(--ink-2); padding: 0; }
+  .dx__field input, .dx__field select { font: inherit; font-size: max(16px, var(--step--1)); min-height: 2.75rem; padding: 0.5rem 0.8rem; border: 1px solid var(--rule); background: var(--paper); color: var(--ink); border-radius: 0; }
+  .dx__field input:focus-visible, .dx__field select:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; border-color: var(--ink); }
+  .dx__chips { display: flex; gap: 0.35rem; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+  .dx__chip { position: relative; flex: none; }
+  .dx__chip input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+  .dx__chip span { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 0.9rem; border: 1px solid var(--rule); font-size: var(--step--1); white-space: nowrap; }
+  .dx__chip:hover span { border-color: var(--ink); }
+  .dx__chip input:checked + span { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .dx__chip input:focus-visible + span { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .dx__status { padding-bottom: 0.6rem; font-size: var(--step--1); color: var(--ink-3); font-variant-numeric: tabular-nums; }
+  @media (min-width: 1000px) { .dx__controls { grid-template-columns: minmax(13rem, 1fr) auto minmax(10rem, 13rem); align-items: end; } }
+  @media (max-width: 699px) { .dx__bar { position: static; } .dx__controls { grid-template-columns: 1fr 9.5rem; } .dx__field--q { grid-column: 1 / -1; } .dx__regions { grid-column: 1 / -1; grid-row: 3; } .dx__field--m { grid-column: 1 / -1; } }
+
+  .dx__region { padding-top: clamp(3rem, 6vw, 4.5rem); scroll-margin-top: calc(var(--header-h) + 9rem); }
+  .dx__region-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding-bottom: 0.7rem; border-bottom: 1px solid var(--ink); margin-bottom: var(--space-3); }
+  .dx__region-head h2 { font-size: var(--step-3); }
+  .dx__region-n { color: var(--ink-3); font-size: var(--step--1); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .dx__grid { list-style: none; padding: 0; margin: 0; display: grid; gap: clamp(1.75rem, 3vw, 2.75rem) clamp(1rem, 2vw, 1.75rem); grid-template-columns: repeat(auto-fill, minmax(min(100%, 15.5rem), 1fr)); }
+  .dx__item { display: grid; align-content: start; gap: 0.55rem; position: relative; }
+  .dx__item :global(.dx__pic) { aspect-ratio: 4 / 3; }
+  .dx__panes { aspect-ratio: 4 / 3; display: grid; gap: 3px; background: var(--paper); }
+  .dx__panes--2, .dx__panes--4 { grid-template-columns: 1fr 1fr; }
+  .dx__panes--3 { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
+  .dx__panes--3 img:first-child { grid-row: span 2; }
+  .dx__panes img { width: 100%; height: 100%; object-fit: cover; background: var(--paper-2); min-height: 0; }
+  .dx__blank { aspect-ratio: 4 / 3; display: grid; place-items: center; background: var(--paper-2); font-family: var(--font-display); font-size: var(--step-1); color: var(--ink-3); padding: 1rem; text-align: center; }
+  .dx__label { display: grid; gap: 0.1rem; margin-top: 0.6rem; }
+  .dx__name { font-family: var(--font-display); font-size: var(--step-2); line-height: 1.05; font-variation-settings: 'opsz' 48; }
+  .dx__window:hover .dx__name { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.12em; }
+  .dx__meta { color: var(--ink-3); font-size: var(--step--1); }
+  .dx__months { max-width: 11rem; }
+  .dx__credit { position: absolute; top: 0.85rem; left: 0.85rem; padding: 0.15rem 0.45rem; background: rgb(244 240 232 / 0.92); font-family: var(--font-display); font-variant-caps: all-small-caps; letter-spacing: 0.1em; font-size: 0.72rem; color: var(--ink-2); pointer-events: none; }
+  .dx__none { margin-top: var(--space-5); display: grid; gap: var(--space-2); justify-items: start; color: var(--ink-2); max-width: 46ch; }
+  .dx__none-title { font-family: var(--font-display); font-size: var(--step-3); line-height: 1.05; color: var(--ink); }
+  .dx__foot { margin-top: var(--space-5); padding-top: var(--space-2); border-top: 1px solid var(--rule); color: var(--ink-3); font-size: var(--step--1); max-width: 70ch; }
 </style>

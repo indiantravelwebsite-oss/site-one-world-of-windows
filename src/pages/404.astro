@@ -1,0 +1,38 @@
+---
+import Base from '../layouts/Base.astro';
+import WindowImage from '../components/WindowImage.astro';
+import { LIBRARY } from '../lib/images';
+Astro.response.status = 404;
+const photo = LIBRARY.dunesDusk;
+---
+<Base title="Not found" description="This page is not on the site.">
+  <section class="nf" aria-labelledby="nf-title">
+    <div class="wrap nf__grid">
+      <div class="nf__words">
+        <h1 id="nf-title">This window doesn’t open onto anything.</h1>
+        <p class="nf__lede">The page you asked for is not on the site, or the place is no longer in the catalogue. Your trip is still kept on this device.</p>
+        <div class="nf__actions">
+          <a class="btn" href="/destinations">See every destination <span class="btn__arrow" aria-hidden="true">→</span></a>
+          <a class="btn btn--ghost" href="/my-trip">My Trip</a>
+          <a class="nf__home" href="/">Home</a>
+        </div>
+      </div>
+      <figure class="nf__pic">
+        <div class="window__frame"><WindowImage photo={photo} variant="landscape" sizes="(min-width: 900px) 40vw, 92vw" /></div>
+        <figcaption class="window__label"><span class="label">{photo.place} · {photo.light}</span><span class="label">Photograph by {photo.creator}</span></figcaption>
+      </figure>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .nf { padding-block: clamp(3rem, 8vw, 6rem) 0; }
+  .nf__grid { display: grid; gap: var(--space-4); align-items: center; }
+  .nf h1 { font-size: clamp(2.4rem, 1.6rem + 3.6vw, 4.6rem); line-height: 0.98; letter-spacing: -0.02em; max-width: 14ch; }
+  .nf__lede { margin-top: var(--space-2); color: var(--ink-2); max-width: 44ch; font-size: var(--step-1); font-family: var(--font-display); font-weight: 350; font-variation-settings: 'opsz' 24; line-height: 1.4; }
+  .nf__actions { margin-top: var(--space-4); display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.25rem; }
+  .nf__home { font-size: var(--step--1); }
+  .nf__pic { margin: 0; }
+  .nf__pic :global(.window__pic) { aspect-ratio: 4 / 3; }
+  @media (min-width: 900px) { .nf__grid { grid-template-columns: 6fr 5fr; column-gap: clamp(2rem, 5vw, 5rem); } }
+</style>

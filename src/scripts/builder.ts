@@ -11,7 +11,7 @@ import {
 } from '../lib/trip-questions';
 import { loadDraft, saveDraft, clearDraft, type Draft } from './draft';
 import { tripGroups, tripItems, tripOrder, refreshItems, removeFromTrip, moveDestination, storageAvailable, clearTrip } from './trip';
-import { catalogueImage, priceLabel } from '../lib/activity';
+import { catalogueImage, priceLabel, splitName } from '../lib/activity';
 import { announce, reducedMotion } from './announce';
 
 type Problem = { id: string; reason: 'inactive' | 'missing'; name?: string };
@@ -118,7 +118,7 @@ function selectionHtml(c: Context) {
   return `${prob}<p class="q__intro">These are the activities in My Trip. The ${c.places.length > 1 ? 'places come' : 'place comes'} from them, so you will not be asked where you are going.</p>
     <div class="sel">${gs.map((g) => `<section class="sel__group"><h2 class="sel__place">${esc(g.items[0]?.dest ?? title(g.slug))}</h2><ul role="list">${g.items.map((i) => {
       const src = catalogueImage(i.img, 160, 120);
-      return `<li class="sel__item"><span class="sel__thumb">${src ? `<img src="${esc(src)}" alt="" width="80" height="60" loading="lazy" referrerpolicy="no-referrer">` : ''}</span><span>${esc(i.name)}</span></li>`;
+      return `<li class="sel__item"><span class="sel__thumb">${src ? `<img src="${esc(src)}" alt="" width="80" height="60" loading="lazy" referrerpolicy="no-referrer">` : ''}</span><span>${((t) => `${esc(t.main)}${t.rest ? `<span class="act__sub"> ${esc(t.rest)}</span>` : ''}`)(splitName(i.name))}</span></li>`;
     }).join('')}</ul></section>`).join('')}</div>
     <p class="q__aside"><a href="/my-trip">Change the selection in My Trip</a></p>`;
 }

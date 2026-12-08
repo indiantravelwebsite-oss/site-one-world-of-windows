@@ -1,29 +1,71 @@
 ---
 import { BRAND } from '../config/brand';
+import WindowMark from './WindowMark.astro';
+import { destinationIndex } from '../lib/destination-index';
+
 const year = new Date().getFullYear();
+// How it works states the same promises a screen above; the footer does not repeat them there.
+const promises = Astro.url.pathname !== '/how-it-works';
+const places = await destinationIndex().catch(() => []);
+const c = BRAND.contact;
+const contact = [
+  c.phone && { k: 'Phone', v: c.phone, href: `tel:${c.phone.replace(/[^+\d]/g, '')}` },
+  c.whatsapp && { k: 'WhatsApp', v: c.whatsapp, href: `https://wa.me/${c.whatsapp.replace(/[^\d]/g, '')}` },
+  c.email && { k: 'Email', v: c.email, href: `mailto:${c.email}` },
+  c.hours && { k: 'Hours', v: c.hours },
+  c.address && { k: 'Address', v: c.address },
+].filter(Boolean) as { k: string; v: string; href?: string }[];
 ---
 <footer class="site-footer">
-  <div class="wrap site-footer__grid">
-    <div>
-      <p class="brand">{BRAND.name}</p>
-      <p style="margin-top:0.5rem;max-width:36ch">{BRAND.tagline}</p>
-      <p style="margin-top:0.5rem;max-width:40ch;color:var(--ink-3)">Enquiries are answered by a person. There is no online payment on this site.</p>
-      <p style="margin-top:1rem;color:var(--ink-3)">© {year} {BRAND.legalName}</p>
+  <div class="wrap">
+    <div class="foot__top">
+      <p class="foot__line">The site gathers your choices.<br />A person plans the trip.</p>
+      {promises && <dl class="foot__promises">
+        <div><dt>Adding is not booking</dt><dd>Nothing is reserved or priced until you talk to a planner.</dd></div>
+        <div><dt>Prices are indicative</dt><dd>Catalogue starting prices, in each place's own currency.</dd></div>
+        <div><dt>No payment here</dt><dd>There is no checkout on this site. Payment is arranged with your planner.</dd></div>
+      </dl>}
     </div>
-    <div>
-      <p class="label label--rule">Explore</p>
-      <ul>
-        <li><a href="/destinations">Destinations</a></li>
-        <li><a href="/experiences">Experiences</a></li>
-        <li><a href="/how-it-works">How it works</a></li>
-      </ul>
+
+    <div class="foot__grid">
+      <div class="foot__brand">
+        <a class="foot__name" href="/"><WindowMark size={22} /><span>{BRAND.name}</span></a>
+        <p class="foot__tag">{BRAND.tagline}</p>
+        {contact.length > 0 && (
+          <dl class="foot__contact" aria-label="Contact">
+            {contact.map((x) => <div><dt>{x.k}</dt><dd>{x.href ? <a href={x.href}>{x.v}</a> : x.v}</dd></div>)}
+          </dl>
+        )}
+      </div>
+      <nav class="foot__nav" aria-label="Footer">
+        <div>
+          <p class="foot__h">Explore</p>
+          <ul role="list">
+            <li><a href="/destinations">Destinations</a></li>
+            <li><a href="/experiences">Experiences</a></li>
+            <li><a href="/how-it-works">How it works</a></li>
+          </ul>
+        </div>
+        <div>
+          <p class="foot__h">Your trip</p>
+          <ul role="list">
+            <li><a href="/my-trip">My Trip</a></li>
+            <li><a href="/my-trip/details">Plan the details</a></li>
+          </ul>
+        </div>
+      </nav>
     </div>
-    <div>
-      <p class="label label--rule">Your trip</p>
-      <ul>
-        <li><a href="/my-trip">My Trip</a></li>
-        <li><a href="/my-trip/details">Plan the details</a></li>
-      </ul>
+
+    {places.length > 0 && (
+      <nav class="foot__places" aria-label="Every destination">
+        <p class="foot__h">Every destination</p>
+        <ul role="list">{places.map((p) => <li><a href={`/destinations/${p.slug}`}>{p.name}</a></li>)}</ul>
+      </nav>
+    )}
+
+    <div class="foot__base">
+      <p>© {year} {BRAND.legalName}</p>
+      <p>Photographs are credited where they appear.</p>
     </div>
   </div>
 </footer>

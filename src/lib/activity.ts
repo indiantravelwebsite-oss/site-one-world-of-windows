@@ -95,3 +95,20 @@ export function countryAfter(name: string | null | undefined, country: string | 
   const same = a === b || (a === 'turkiye' && b === 'turkey') || a.startsWith(b) || b.startsWith(a);
   return same ? '' : country;
 }
+
+/** Catalogue copy with sentences that name another business removed (the catalogue is shared). */
+const OTHER_BRANDS = /travel dreams|atlasdore/i;
+export function ownCopy(text: string | null | undefined): string {
+  if (!text) return '';
+  return text.split(/(?<=[.!?])\s+/).filter((sentence) => !OTHER_BRANDS.test(sentence)).join(' ').trim();
+}
+
+/** A catalogue name split into its name and the qualifier after " — " or " (", for long names. */
+export function splitName(name: string): { main: string; rest: string } {
+  if (name.length <= 44) return { main: name, rest: '' };
+  const dash = name.indexOf(' — ');
+  const paren = name.indexOf(' (');
+  const at = [dash, paren].filter((i) => i >= 12).sort((a, b) => a - b)[0];
+  if (at === undefined) return { main: name, rest: '' };
+  return { main: name.slice(0, at).trim(), rest: name.slice(at).replace(/^\s*—\s*/, '').trim() };
+}

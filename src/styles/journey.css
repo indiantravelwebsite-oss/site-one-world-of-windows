@@ -38,7 +38,8 @@
 /* Activity rows */
 .acts { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--ink); }
 .act { position: relative; display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: 0.9rem 1rem; padding: 1.25rem 0; border-bottom: 1px solid var(--rule); }
-.act__thumb { aspect-ratio: 4 / 3; background: var(--paper-2); overflow: hidden; align-self: start; transition: outline-color 160ms var(--ease-out); outline: 2px solid transparent; outline-offset: 3px; }
+.act__thumb { aspect-ratio: 4 / 3; background: var(--paper); border: 1px solid var(--rule); padding: 4px; overflow: hidden; align-self: start; transition: border-color 160ms var(--ease-out); }
+.act__thumb img { background: var(--paper-2); }
 .act__thumb img { width: 100%; height: 100%; object-fit: cover; }
 .act__place { font-size: var(--step--1); color: var(--ink-3); margin-bottom: 0.25rem; }
 .act__place a { color: var(--ink-2); text-decoration: none; border-bottom: 1px solid var(--rule); }
@@ -57,7 +58,7 @@
 .act__amount { color: var(--ink); font-size: var(--step--1); }
 .act__note { font-family: var(--font-display); font-variant-caps: all-small-caps; letter-spacing: 0.1em; font-size: 0.8rem; color: var(--ink-3); }
 .act__note--plain { font-variant-caps: normal; letter-spacing: 0; font-family: var(--font-text); }
-.act:has(.add[aria-pressed='true']) .act__thumb { outline-color: var(--ink); }
+.act:has(.add[aria-pressed='true']) .act__thumb { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
 @media (min-width: 900px) {
   .act { grid-template-columns: 12rem minmax(0, 1fr) 11.5rem; column-gap: 1.75rem; padding: 1.6rem 0; }
   .act__side { grid-column: auto; flex-direction: column; align-items: flex-end; justify-content: space-between; text-align: right; }
@@ -84,9 +85,27 @@
   .sheet__group, .sheet__row, .add, .add__mark::before, .add__mark::after { transition: none; }
 }
 
-/* My Trip: destination groups and their items */
-.tg { padding-bottom: var(--space-4); }
-.tg + .tg { padding-top: var(--space-2); }
+/* My Trip: the route of places, then each place as a window beside its items */
+.route { list-style: none; margin: 0; padding: 0 0 0.25rem; display: flex; gap: 0; overflow-x: auto; scrollbar-width: thin; border-top: 1px solid var(--ink); }
+.route__stop { position: relative; flex: 0 0 auto; min-width: 11rem; padding: 1rem 1.25rem 0.5rem 0; }
+.route__stop + .route__stop { padding-left: 1.25rem; border-left: 1px solid var(--rule); }
+.route__link { display: grid; grid-template-columns: 4.5rem auto; gap: 0.8rem; align-items: center; text-decoration: none; }
+.route__pic { aspect-ratio: 4 / 3; background: var(--paper-2); overflow: hidden; outline: 1px solid var(--rule); outline-offset: 2px; }
+.route__pic img { width: 100%; height: 100%; object-fit: cover; }
+.route__text { display: grid; grid-template-columns: auto auto; column-gap: 0.45rem; align-items: baseline; justify-content: start; }
+.route__n { font-family: var(--font-display); font-size: var(--step-1); color: var(--ink-3); font-variant-numeric: tabular-nums; grid-row: span 2; }
+.route__name { font-family: var(--font-display); font-size: var(--step-1); font-variation-settings: 'opsz' 24; line-height: 1.1; white-space: nowrap; }
+.route__count { grid-column: 2; font-size: 0.78rem; color: var(--ink-3); }
+.route__link:hover .route__name { text-decoration: underline; text-underline-offset: 0.15em; }
+.tg { padding-bottom: var(--space-4); display: grid; gap: 1rem 1.75rem; grid-template-columns: minmax(0, 1fr); }
+.tg + .tg { padding-top: var(--space-3); border-top: 1px solid var(--rule); }
+.tg__window { display: block; position: relative; border: 1px solid var(--rule); padding: 5px; align-self: start; max-width: 15rem; }
+.tg__pic { display: block; aspect-ratio: 4 / 3; background: var(--paper-2); overflow: hidden; }
+.tg__pic img { width: 100%; height: 100%; object-fit: cover; }
+.tg__credit { position: absolute; left: 0.6rem; top: 0.6rem; padding: 0.1rem 0.4rem; background: rgb(244 240 232 / 0.92); font-family: var(--font-display); font-variant-caps: all-small-caps; letter-spacing: 0.1em; font-size: 0.7rem; color: var(--ink-2); }
+.tg__body { min-width: 0; }
+@media (max-width: 699px) { .tg__window { max-width: none; } .tg__pic { aspect-ratio: 21 / 9; } }
+@media (min-width: 700px) { .tg { grid-template-columns: 12rem minmax(0, 1fr); } .tg__window { position: sticky; top: calc(var(--header-h) + 1.25rem); } }
 .tg__head { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: end; gap: 0.5rem 1rem; padding-bottom: 0.8rem; border-bottom: 1px solid var(--ink); }
 .tg__head:not(:has(.tg__num)) { grid-template-columns: minmax(0, 1fr); }
 .tg__num { font-family: var(--font-display); font-size: var(--step-2); color: var(--ink-3); font-variant-numeric: tabular-nums; line-height: 1; padding-bottom: 0.15rem; font-variation-settings: 'opsz' 48; }
@@ -119,3 +138,42 @@ a.ti__name:hover { text-decoration: underline; }
 @media (prefers-reduced-motion: reduce) { .ti { transition: none; } }
 .act__read { display: inline-block; margin-top: 0.55rem; font-size: var(--step--1); color: var(--ink-2); }
 .act { scroll-margin-top: calc(var(--header-h) + 1rem); }
+
+/* The almanac: best months as a twelve-month strip, with the catalogue's words beside it. */
+.almanac__strip { display: grid; gap: 4px; }
+.almanac__row { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0.6rem; }
+.almanac__row:not(:has(.almanac__label)) { grid-template-columns: minmax(0, 1fr); }
+.almanac__label { font-family: var(--font-display); font-variant-caps: all-small-caps; letter-spacing: 0.1em; font-size: 0.78rem; color: var(--ink-3); min-width: 3.6rem; }
+.almanac__months { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 3px; }
+.almanac__m { font-size: 0.7rem; line-height: 1; text-align: center; padding-top: 0.45rem; border-top: 3px solid var(--rule-soft); color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.almanac__m.is-on { border-top-color: var(--ink); color: var(--ink); }
+.almanac__text { margin-top: 0.55rem; font-size: var(--step--1); color: var(--ink-2); }
+.almanac--mini .almanac__months { gap: 2px; }
+.almanac--mini .almanac__m { padding-top: 0.25rem; border-top-width: 2px; font-size: 0.58rem; }
+.almanac--mini .almanac__m.is-pick { border-top-color: var(--accent); }
+.almanac--mini .almanac__m.is-on.is-pick { border-top-color: var(--ink); box-shadow: 0 -4px 0 -1px var(--accent); }
+
+/* Activity tiles: a framed catalogue photograph, its place, name, price and Add. */
+.tiles { list-style: none; padding: 0; margin: 0; display: grid; gap: clamp(1.75rem, 3vw, 2.5rem) clamp(1rem, 2vw, 1.75rem); grid-template-columns: repeat(auto-fill, minmax(min(100%, 16.5rem), 1fr)); }
+.tile { display: grid; grid-template-rows: auto auto 1fr auto; align-content: start; }
+.tile__frame { border: 1px solid var(--rule); padding: 5px; background: var(--paper); transition: border-color var(--dur) var(--ease-out); }
+.tile:hover .tile__frame, .tile:has(.add[aria-pressed='true']) .tile__frame { border-color: var(--ink); }
+.tile__pic { aspect-ratio: 4 / 3; background: var(--paper-2); overflow: hidden; }
+.tile__pic img { width: 100%; height: 100%; object-fit: cover; transition: transform 600ms var(--ease-out); }
+.tile:hover .tile__pic img { transform: scale(1.03); }
+.tile__place { margin-top: 0.7rem; font-size: var(--step--1); color: var(--ink-3); }
+.tile__place a { color: var(--ink-2); text-decoration: none; }
+.tile__place a:hover { text-decoration: underline; }
+.tile__name { margin-top: 0.25rem; font-size: var(--step-1); line-height: 1.2; font-variation-settings: 'opsz' 24; font-weight: 400; overflow-wrap: anywhere; }
+.tile__name a { text-decoration: none; }
+.tile__name a:hover { text-decoration: underline; text-decoration-color: var(--rule); }
+.tile__foot { margin-top: 0.8rem; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem; padding-top: 0.7rem; border-top: 1px solid var(--rule-soft); }
+.tile__price { font-size: var(--step--1); font-variant-numeric: tabular-nums; }
+.tile__ind { font-family: var(--font-display); font-variant-caps: all-small-caps; letter-spacing: 0.08em; color: var(--ink-3); }
+.add--small { min-height: 2.75rem; padding-inline: 0.8rem 0.95rem; }
+@media (prefers-reduced-motion: reduce) { .tile__pic img { transition: none; } }
+
+/* Long catalogue names: the name in the display face, the qualifier beneath in the text face. */
+.act__sub { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-top: 0.3rem; font-family: var(--font-text); font-size: var(--step--1); line-height: 1.4; color: var(--ink-2); font-variation-settings: normal; }
+/* Catalogue photos sit a little quieter beside the curated photographs. */
+.act__thumb img, .tile__pic img, .dx__panes img, .dest-panes img, .route__pic img, .tg__pic img { filter: saturate(0.86) contrast(0.97); }
