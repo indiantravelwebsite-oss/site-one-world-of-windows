@@ -1,142 +1,217 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-08T22:17:39.603091+00:00",
+  "generatedAt": "2026-12-08T23:01:43.860354+00:00",
   "title": "Design System: Site One",
   "extensions": {
     "colorMeta": {
       "ink": {
         "role": "primary",
-        "displayName": "Window Ink",
-        "canonical": "#14191e",
+        "displayName": "Ivory",
+        "canonical": "#ebe3d2",
         "tonalRamp": [
-          "#050608",
-          "#0a0c0f",
-          "#0f1316",
-          "#14191e",
-          "#4f5256",
-          "#8a8c8e",
-          "#b8babc",
-          "#e3e3e4"
+          "#262117",
+          "#483e28",
+          "#73613a",
+          "#a1854a",
+          "#baa26e",
+          "#cbbb9a",
+          "#ded6c5",
+          "#f1efe9"
         ]
       },
-      "accent": {
-        "role": "tertiary",
-        "displayName": "Almanac Brass",
-        "canonical": "#c79a4a",
+      "brass": {
+        "role": "secondary",
+        "displayName": "Brass",
+        "canonical": "#c29a5b",
         "tonalRamp": [
-          "#322612",
-          "#644d25",
-          "#957438",
-          "#c79a4a",
-          "#d5b377",
-          "#e3cca4",
-          "#eee1c9",
-          "#f8f3e9"
+          "#282115",
+          "#4b3c25",
+          "#795e35",
+          "#a98142",
+          "#c19e66",
+          "#cfb996",
+          "#e0d4c2",
+          "#f2eee8"
+        ]
+      },
+      "brass-hi": {
+        "role": "secondary",
+        "displayName": "Lit Brass",
+        "canonical": "#dcb877",
+        "tonalRamp": [
+          "#2a2213",
+          "#513f1f",
+          "#83632b",
+          "#b88833",
+          "#cfa559",
+          "#d8bd8d",
+          "#e4d7be",
+          "#f4efe7"
+        ]
+      },
+      "brass-rule": {
+        "role": "secondary",
+        "displayName": "Brass Hairline",
+        "canonical": "rgb(194 154 91 / 0.55)",
+        "tonalRamp": [
+          "#282115",
+          "#4b3c25",
+          "#795e35",
+          "#a98142",
+          "#c19e66",
+          "#cfb996",
+          "#e0d4c2",
+          "#f2eee8"
+        ]
+      },
+      "on-brass": {
+        "role": "secondary",
+        "displayName": "On Brass",
+        "canonical": "#0e121b",
+        "tonalRamp": [
+          "#181c25",
+          "#2b3345",
+          "#3f4e6e",
+          "#516899",
+          "#7488b3",
+          "#9fabc6",
+          "#c7cddb",
+          "#eaecf1"
         ]
       },
       "paper": {
         "role": "neutral",
-        "displayName": "Warm Paper",
-        "canonical": "#f4f0e8",
+        "displayName": "Midnight",
+        "canonical": "#0e121b",
         "tonalRamp": [
-          "#3d3c3a",
-          "#7a7874",
-          "#b7b4ae",
-          "#f4f0e8",
-          "#f7f4ee",
-          "#faf8f4",
-          "#fcfaf8",
-          "#fefdfc"
+          "#181c25",
+          "#2b3345",
+          "#3f4e6e",
+          "#516899",
+          "#7488b3",
+          "#9fabc6",
+          "#c7cddb",
+          "#eaecf1"
         ]
       },
       "paper-2": {
         "role": "neutral",
-        "displayName": "Shaded Paper",
-        "canonical": "#ebe5da",
+        "displayName": "Raised Midnight",
+        "canonical": "#161b27",
         "tonalRamp": [
-          "#3b3936",
-          "#76726d",
-          "#b0aca4",
-          "#ebe5da",
-          "#f0ece3",
-          "#f5f2ec",
-          "#f9f7f4",
-          "#fdfcfb"
+          "#191c24",
+          "#2c3344",
+          "#424e6b",
+          "#566895",
+          "#7888b0",
+          "#a1abc4",
+          "#c8cdda",
+          "#eaecf0"
+        ]
+      },
+      "paper-3": {
+        "role": "neutral",
+        "displayName": "Deep Midnight",
+        "canonical": "#090c13",
+        "tonalRamp": [
+          "#171c26",
+          "#293247",
+          "#3c4c71",
+          "#4d659e",
+          "#7086b7",
+          "#9caac9",
+          "#c5ccdd",
+          "#e9ecf1"
         ]
       },
       "ink-2": {
         "role": "neutral",
-        "displayName": "Graphite",
-        "canonical": "#3a4148",
+        "displayName": "Parchment",
+        "canonical": "#c7bfae",
         "tonalRamp": [
-          "#0e1012",
-          "#1d2024",
-          "#2c3136",
-          "#3a4148",
-          "#6b7076",
-          "#9ca0a4",
-          "#c4c6c8",
-          "#e7e8e9"
+          "#22201b",
+          "#403b30",
+          "#645c49",
+          "#8a7d61",
+          "#a69a82",
+          "#beb7a7",
+          "#d7d3cb",
+          "#efeeeb"
         ]
       },
       "ink-3": {
         "role": "neutral",
-        "displayName": "Slate",
-        "canonical": "#6b7279",
+        "displayName": "Ash",
+        "canonical": "#9c9584",
         "tonalRamp": [
-          "#1b1c1e",
-          "#36393c",
-          "#50565b",
-          "#6b7279",
-          "#90959a",
-          "#b5b8bc",
-          "#d3d5d7",
-          "#edeeef"
+          "#21201c",
+          "#3d3a34",
+          "#5f5a4f",
+          "#827a69",
+          "#9f9889",
+          "#b9b5ac",
+          "#d5d3ce",
+          "#eeeeec"
         ]
       },
       "rule": {
         "role": "neutral",
         "displayName": "Hairline",
-        "canonical": "rgb(20 25 30 / 0.24)",
+        "canonical": "rgb(235 227 210 / 0.2)",
         "tonalRamp": [
-          "#050608",
-          "#0a0c0f",
-          "#0f1316",
-          "#14191e",
-          "#4f5256",
-          "#8a8c8e",
-          "#b8babc",
-          "#e3e3e4"
+          "#262117",
+          "#483e28",
+          "#73613a",
+          "#a1854a",
+          "#baa26e",
+          "#cbbb9a",
+          "#ded6c5",
+          "#f1efe9"
         ]
       },
       "rule-soft": {
         "role": "neutral",
         "displayName": "Soft Hairline",
-        "canonical": "rgb(20 25 30 / 0.12)",
+        "canonical": "rgb(235 227 210 / 0.1)",
         "tonalRamp": [
-          "#050608",
-          "#0a0c0f",
-          "#0f1316",
-          "#14191e",
-          "#4f5256",
-          "#8a8c8e",
-          "#b8babc",
-          "#e3e3e4"
+          "#262117",
+          "#483e28",
+          "#73613a",
+          "#a1854a",
+          "#baa26e",
+          "#cbbb9a",
+          "#ded6c5",
+          "#f1efe9"
+        ]
+      },
+      "shadow": {
+        "role": "neutral",
+        "displayName": "Night Shadow",
+        "canonical": "rgb(0 0 0 / 0.55)",
+        "tonalRamp": [
+          "#1f1f1f",
+          "#383838",
+          "#575757",
+          "#757575",
+          "#949494",
+          "#b2b2b2",
+          "#d1d1d1",
+          "#ededed"
         ]
       },
       "error": {
         "role": "error",
-        "displayName": "Oxide",
-        "canonical": "#9a3324",
+        "displayName": "Coral",
+        "canonical": "#e8907c",
         "tonalRamp": [
-          "#260d09",
-          "#4d1a12",
-          "#74261b",
-          "#9a3324",
-          "#b3665b",
-          "#cc9992",
-          "#e1c2bd",
-          "#f3e7e5"
+          "#2d1610",
+          "#56261b",
+          "#8b3623",
+          "#c54326",
+          "#da684e",
+          "#de9787",
+          "#e8c3ba",
+          "#f5e8e5"
         ]
       }
     },
@@ -169,23 +244,23 @@
     "shadows": [
       {
         "name": "menu-drop",
-        "value": "0 24px 40px -28px rgb(20 25 30 / 0.45)",
+        "value": "0 24px 40px -28px rgb(0 0 0 / 0.55)",
         "purpose": "Phone menu panel under the header."
       },
       {
         "name": "flight-lift",
-        "value": "0 18px 44px -26px rgb(20 25 30 / 0.5)",
+        "value": "0 18px 44px -26px rgb(0 0 0 / 0.55)",
         "purpose": "Under the photograph during the window flight."
       },
       {
         "name": "floating-bar",
-        "value": "0 14px 30px -16px rgb(20 25 30 / 0.6)",
-        "purpose": "Fixed trip bar on phone destination pages."
+        "value": "inset 0 0 0 1px rgb(194 154 91 / 0.55), 0 14px 30px -12px rgb(0 0 0 / 0.55)",
+        "purpose": "Fixed trip bar on phone destination pages: a raised panel framed in Brass Hairline."
       },
       {
         "name": "photo-edge",
-        "value": "inset 0 0 0 1px rgb(0 0 0 / 0.06)",
-        "purpose": "Hairline inside every photograph."
+        "value": "inset 0 0 0 1px rgb(0 0 0 / 0.22)",
+        "purpose": "Edge line inside every photograph."
       }
     ],
     "motion": [
@@ -252,9 +327,9 @@
       "name": "Primary Button",
       "kind": "button",
       "refersTo": "button-primary",
-      "description": "Ink pill for the main action on a page (Review My Trip, Plan the details, Continue).",
+      "description": "Ivory pill for the main action on a page (Review My Trip, Plan the details, Continue); warms to Lit Brass on hover.",
       "html": "<a class=\"ds-btn\" href=\"#\">Plan the details <span class=\"ds-btn__arrow\" aria-hidden=\"true\">→</span></a>",
-      "css": ".ds-btn{display:inline-flex;align-items:center;gap:.6rem;min-height:2.9rem;padding:.7rem 1.25rem;border:1px solid var(--ink,#14191e);border-radius:999px;background:var(--ink,#14191e);color:var(--paper,#f4f0e8);font-family:var(--font-text,'Instrument Sans Variable',Arial,sans-serif);font-size:.9rem;letter-spacing:.04em;text-decoration:none;cursor:pointer;transition:background 240ms cubic-bezier(.22,1,.36,1),transform 240ms cubic-bezier(.22,1,.36,1)}.ds-btn:hover{background:var(--ink-2,#3a4148)}.ds-btn:active{transform:translateY(1px)}.ds-btn:focus-visible{outline:2px solid #14191e;outline-offset:3px}.ds-btn__arrow{display:inline-block;transition:transform 240ms cubic-bezier(.22,1,.36,1)}.ds-btn:hover .ds-btn__arrow{transform:translateX(3px)}"
+      "css": ".ds-btn{display:inline-flex;align-items:center;gap:.6rem;min-height:2.9rem;padding:.7rem 1.25rem;border:1px solid var(--ink,#ebe3d2);border-radius:999px;background:var(--ink,#ebe3d2);color:var(--paper,#0e121b);font-family:var(--font-text,'Instrument Sans Variable',Arial,sans-serif);font-size:.9rem;letter-spacing:.04em;text-decoration:none;cursor:pointer;transition:background 240ms cubic-bezier(.22,1,.36,1),color 240ms cubic-bezier(.22,1,.36,1),transform 240ms cubic-bezier(.22,1,.36,1)}.ds-btn:hover{background:var(--brass-hi,#dcb877);border-color:var(--brass-hi,#dcb877);color:var(--on-brass,#0e121b)}.ds-btn:active{transform:translateY(1px)}.ds-btn:focus-visible{outline:2px solid #dcb877;outline-offset:3px}.ds-btn__arrow{display:inline-block;transition:transform 240ms cubic-bezier(.22,1,.36,1)}.ds-btn:hover .ds-btn__arrow{transform:translateX(3px)}"
     },
     {
       "name": "Ghost Button",
@@ -262,62 +337,62 @@
       "refersTo": "button-ghost",
       "description": "Secondary action beside a primary one.",
       "html": "<a class=\"ds-btn-ghost\" href=\"#\">All destinations</a>",
-      "css": ".ds-btn-ghost{display:inline-flex;align-items:center;min-height:2.9rem;padding:.7rem 1.25rem;border:1px solid #14191e;border-radius:999px;background:transparent;color:#14191e;font-family:'Instrument Sans Variable',Arial,sans-serif;font-size:.9rem;letter-spacing:.04em;text-decoration:none;transition:background 240ms cubic-bezier(.22,1,.36,1)}.ds-btn-ghost:hover{background:#ebe5da}.ds-btn-ghost:focus-visible{outline:2px solid #14191e;outline-offset:3px}"
+      "css": ".ds-btn-ghost{display:inline-flex;align-items:center;min-height:2.9rem;padding:.7rem 1.25rem;border:1px solid #ebe3d2;border-radius:999px;background:transparent;color:#ebe3d2;font-family:'Instrument Sans Variable',Arial,sans-serif;font-size:.9rem;letter-spacing:.04em;text-decoration:none;transition:background 240ms cubic-bezier(.22,1,.36,1)}.ds-btn-ghost:hover{background:#161b27;color:#ebe3d2;border-color:#ebe3d2}.ds-btn-ghost:focus-visible{outline:2px solid #dcb877;outline-offset:3px}"
     },
     {
       "name": "Add Toggle",
       "kind": "button",
       "refersTo": "add-toggle",
-      "description": "Adds an activity to My Trip; the plus folds into a check when pressed.",
+      "description": "Adds an activity to My Trip; pressed it turns Brass and the plus folds into a check.",
       "html": "<div style=\"display:flex;gap:12px\"><button class=\"ds-add\" aria-pressed=\"false\"><span class=\"ds-add__mark\"></span>Add to My Trip</button><button class=\"ds-add\" aria-pressed=\"true\"><span class=\"ds-add__mark\"></span>In My Trip</button></div>",
-      "css": ".ds-add{display:inline-flex;align-items:center;gap:.55rem;min-height:2.75rem;padding:.55rem 1.05rem .55rem .9rem;border:1px solid #14191e;border-radius:999px;background:transparent;color:#14191e;font-family:'Instrument Sans Variable',Arial,sans-serif;font-size:.9rem;letter-spacing:.03em;cursor:pointer;transition:background-color 140ms cubic-bezier(.22,1,.36,1),color 140ms cubic-bezier(.22,1,.36,1)}.ds-add:hover{background:#ebe5da}.ds-add[aria-pressed=true]{background:#14191e;color:#f4f0e8}.ds-add[aria-pressed=true]:hover{background:#3a4148}.ds-add:focus-visible{outline:2px solid #14191e;outline-offset:3px}.ds-add__mark{position:relative;width:.8rem;height:.8rem;flex:none}.ds-add__mark::before,.ds-add__mark::after{content:'';position:absolute;background:currentColor;border-radius:1px;transition:all 160ms cubic-bezier(.22,1,.36,1)}.ds-add__mark::before{left:0;top:calc(50% - .75px);width:100%;height:1.5px}.ds-add__mark::after{left:calc(50% - .75px);top:0;width:1.5px;height:100%}.ds-add[aria-pressed=true] .ds-add__mark::before{width:45%;left:2%;top:58%;transform:rotate(45deg)}.ds-add[aria-pressed=true] .ds-add__mark::after{height:85%;left:58%;top:2%;transform:rotate(40deg)}"
+      "css": ".ds-add{display:inline-flex;align-items:center;gap:.55rem;min-height:2.75rem;padding:.55rem 1.05rem .55rem .9rem;border:1px solid #ebe3d2;border-radius:999px;background:transparent;color:#ebe3d2;font-family:'Instrument Sans Variable',Arial,sans-serif;font-size:.9rem;letter-spacing:.03em;cursor:pointer;transition:background-color 140ms cubic-bezier(.22,1,.36,1),color 140ms cubic-bezier(.22,1,.36,1)}.ds-add:hover{background:#161b27}.ds-add[aria-pressed=true]{background:#c29a5b;border-color:#c29a5b;color:#0e121b}.ds-add[aria-pressed=true]:hover{background:#dcb877;border-color:#dcb877}.ds-add:focus-visible{outline:2px solid #dcb877;outline-offset:3px}.ds-add__mark{position:relative;width:.8rem;height:.8rem;flex:none}.ds-add__mark::before,.ds-add__mark::after{content:'';position:absolute;background:currentColor;border-radius:1px;transition:all 160ms cubic-bezier(.22,1,.36,1)}.ds-add__mark::before{left:0;top:calc(50% - .75px);width:100%;height:1.5px}.ds-add__mark::after{left:calc(50% - .75px);top:0;width:1.5px;height:100%}.ds-add[aria-pressed=true] .ds-add__mark::before{width:45%;left:2%;top:58%;transform:rotate(45deg)}.ds-add[aria-pressed=true] .ds-add__mark::after{height:85%;left:58%;top:2%;transform:rotate(40deg)}"
     },
     {
       "name": "Window",
       "kind": "card",
       "refersTo": "window-frame",
-      "description": "A framed photograph of a real place: 1px rule, 6px matte, small-caps caption with place, light and credit.",
+      "description": "A framed photograph of a real place: 1px rule, 6px raised matte, small-caps caption with place, light and credit.",
       "html": "<a class=\"ds-window\" href=\"#\"><div class=\"ds-window__frame\"><div class=\"ds-window__pic\"></div></div><div class=\"ds-window__label\"><span class=\"ds-label\">Göreme · dawn</span><span class=\"ds-label\">Photograph by …</span></div></a>",
-      "css": ".ds-window{display:block;width:320px;color:#14191e;text-decoration:none}.ds-window__frame{border:1px solid rgb(20 25 30 / .24);padding:6px;background:#f4f0e8;transition:border-color 240ms cubic-bezier(.22,1,.36,1)}.ds-window:hover .ds-window__frame,.ds-window:focus-visible .ds-window__frame{border-color:#14191e}.ds-window:focus-visible{outline:2px solid #14191e;outline-offset:4px}.ds-window__pic{aspect-ratio:4/3;background:linear-gradient(180deg,#c9b79a,#7d8a8f);box-shadow:inset 0 0 0 1px rgb(0 0 0 / .06)}.ds-window__label{display:flex;justify-content:space-between;gap:1rem;margin-top:.6rem}.ds-label{font-family:'Fraunces Variable',Georgia,serif;font-variant-caps:all-small-caps;font-variation-settings:'opsz' 14;letter-spacing:.12em;font-size:.88rem;color:#3a4148;white-space:nowrap}"
+      "css": ".ds-window{display:block;width:320px;color:#ebe3d2;text-decoration:none}.ds-window__frame{border:1px solid rgb(235 227 210 / .2);padding:6px;background:#161b27;transition:border-color 240ms cubic-bezier(.22,1,.36,1)}.ds-window:hover .ds-window__frame,.ds-window:focus-visible .ds-window__frame{border-color:rgb(194 154 91 / .55)}.ds-window:focus-visible{outline:2px solid #dcb877;outline-offset:4px}.ds-window__pic{aspect-ratio:4/3;background:linear-gradient(180deg,#c9b79a,#7d8a8f);box-shadow:inset 0 0 0 1px rgb(0 0 0 / .22)}.ds-window__label{display:flex;justify-content:space-between;gap:1rem;margin-top:.6rem}.ds-label{font-family:'Fraunces Variable',Georgia,serif;font-variant-caps:all-small-caps;font-variation-settings:'opsz' 14;letter-spacing:.12em;font-size:.88rem;color:#c7bfae;white-space:nowrap}"
     },
     {
       "name": "Text Field",
       "kind": "input",
       "refersTo": "input-field",
-      "description": "Trip details field: paper, hairline, 2px corner, ink on focus.",
+      "description": "Trip details field: midnight, hairline, 2px corner, ivory on focus.",
       "html": "<label class=\"ds-f\"><span class=\"ds-f__label\">Leaving from</span><input class=\"ds-f__input\" placeholder=\"Mumbai\"></label>",
-      "css": ".ds-f{display:grid;gap:.45rem;max-width:26rem;font-family:'Instrument Sans Variable',Arial,sans-serif;color:#14191e}.ds-f__label{font-weight:500}.ds-f__input{font:inherit;font-size:16px;color:#14191e;background:#f4f0e8;border:1px solid rgb(20 25 30 / .24);border-radius:2px;padding:.8rem .95rem;min-height:3.1rem;transition:border-color 120ms cubic-bezier(.22,1,.36,1)}.ds-f__input:hover{border-color:#6b7279}.ds-f__input:focus{outline:2px solid #14191e;outline-offset:1px;border-color:#14191e}"
+      "css": ".ds-f{display:grid;gap:.45rem;max-width:26rem;font-family:'Instrument Sans Variable',Arial,sans-serif;color:#ebe3d2}.ds-f__label{font-weight:500}.ds-f__input{font:inherit;font-size:16px;color:#ebe3d2;background:#0e121b;border:1px solid rgb(235 227 210 / .2);border-radius:2px;padding:.8rem .95rem;min-height:3.1rem;transition:border-color 120ms cubic-bezier(.22,1,.36,1)}.ds-f__input:hover{border-color:#9c9584}.ds-f__input:focus{outline:2px solid #ebe3d2;outline-offset:1px;border-color:#ebe3d2}"
     },
     {
       "name": "Choice Option",
       "kind": "chip",
       "refersTo": "choice-option",
-      "description": "Large ruled radio option; checked takes an ink border and a 5% ink tint.",
+      "description": "Large ruled radio option; checked takes an ivory border and a 5% ivory tint.",
       "html": "<label class=\"ds-opt\"><input type=\"radio\" name=\"ds\" checked><span class=\"ds-opt__box\"></span>Flexible dates</label>",
-      "css": ".ds-opt{position:relative;display:flex;align-items:center;gap:.8rem;min-height:3.3rem;padding:.75rem 1rem;border:1px solid rgb(20 25 30 / .24);border-radius:2px;background:#f4f0e8;font-family:'Instrument Sans Variable',Arial,sans-serif;color:#14191e;cursor:pointer;width:16rem}.ds-opt input{position:absolute;opacity:0}.ds-opt:hover{border-color:#6b7279}.ds-opt:has(input:checked){border-color:#14191e;background:color-mix(in srgb,#14191e 5%,#f4f0e8)}.ds-opt:has(input:focus-visible){outline:2px solid #14191e;outline-offset:2px}.ds-opt__box{width:1.15rem;height:1.15rem;border-radius:50%;border:1.5px solid #6b7279}.ds-opt:has(input:checked) .ds-opt__box{border-color:#14191e;background:#14191e;box-shadow:inset 0 0 0 3px #f4f0e8}"
+      "css": ".ds-opt{position:relative;display:flex;align-items:center;gap:.8rem;min-height:3.3rem;padding:.75rem 1rem;border:1px solid rgb(235 227 210 / .2);border-radius:2px;background:#0e121b;font-family:'Instrument Sans Variable',Arial,sans-serif;color:#ebe3d2;cursor:pointer;width:16rem}.ds-opt input{position:absolute;opacity:0}.ds-opt:hover{border-color:#9c9584}.ds-opt:has(input:checked){border-color:#ebe3d2;background:color-mix(in srgb,#ebe3d2 5%,#0e121b)}.ds-opt:has(input:focus-visible){outline:2px solid #ebe3d2;outline-offset:2px}.ds-opt__box{width:1.15rem;height:1.15rem;border-radius:50%;border:1.5px solid #9c9584}.ds-opt:has(input:checked) .ds-opt__box{border-color:#ebe3d2;background:#ebe3d2;box-shadow:inset 0 0 0 3px #0e121b}"
     },
     {
       "name": "Header Navigation",
       "kind": "nav",
       "refersTo": "nav-link",
-      "description": "The lintel: 64px paper header, 3px ink top rule; current link takes a doubled window frame; My Trip is a small window.",
+      "description": "The lintel: 64px midnight header, 3px brass top rule; current link takes a doubled window frame; My Trip is a small brass-framed window.",
       "html": "<header class=\"ds-head\"><span class=\"ds-brand\">Site One</span><nav class=\"ds-nav\"><a class=\"ds-nav__link\" aria-current=\"page\" href=\"#\">Destinations</a><a class=\"ds-nav__link\" href=\"#\">Experiences</a><a class=\"ds-nav__link\" href=\"#\">How it works</a><a class=\"ds-trip\" href=\"#\">My Trip <span class=\"ds-trip__count\">3</span></a></nav></header>",
-      "css": ".ds-head{display:flex;align-items:center;justify-content:space-between;height:4rem;padding:0 1.5rem;background:#f4f0e8;border-top:3px solid #14191e;border-bottom:1px solid rgb(20 25 30 / .12);font-family:'Instrument Sans Variable',Arial,sans-serif}.ds-brand{font-family:'Fraunces Variable',Georgia,serif;font-size:1.25rem}.ds-nav{display:flex;align-items:center;gap:.5rem}.ds-nav__link{display:inline-flex;align-items:center;min-height:2.5rem;padding:0 .8rem;font-size:.88rem;letter-spacing:.03em;text-decoration:none;color:#3a4148;border:1px solid transparent;transition:border-color 240ms cubic-bezier(.22,1,.36,1),color 240ms}.ds-nav__link:hover{color:#14191e;border-color:rgb(20 25 30 / .12)}.ds-nav__link[aria-current=page]{color:#14191e;border-color:#14191e;box-shadow:inset 0 0 0 3px #f4f0e8,inset 0 0 0 4px rgb(20 25 30 / .24)}.ds-nav__link:focus-visible,.ds-trip:focus-visible{outline:2px solid #14191e;outline-offset:3px}.ds-trip{display:inline-flex;align-items:center;gap:.55rem;min-height:2.5rem;padding:.25rem .35rem .25rem .6rem;border:1px solid #14191e;color:#14191e;text-decoration:none;font-size:.88rem}.ds-trip:hover{background:#ebe5da}.ds-trip__count{display:inline-grid;place-items:center;min-width:1.5rem;height:1.5rem;background:#14191e;color:#f4f0e8;font-size:.75rem}"
+      "css": ".ds-head{display:flex;align-items:center;justify-content:space-between;height:4rem;padding:0 1.5rem;background:#0e121b;border-top:3px solid #c29a5b;border-bottom:1px solid rgb(235 227 210 / .1);font-family:'Instrument Sans Variable',Arial,sans-serif}.ds-brand{font-family:'Fraunces Variable',Georgia,serif;font-size:1.25rem}.ds-nav{display:flex;align-items:center;gap:.5rem}.ds-nav__link{display:inline-flex;align-items:center;min-height:2.5rem;padding:0 .8rem;font-size:.88rem;letter-spacing:.03em;text-decoration:none;color:#c7bfae;border:1px solid transparent;transition:border-color 240ms cubic-bezier(.22,1,.36,1),color 240ms}.ds-nav__link:hover{color:#ebe3d2;border-color:rgb(235 227 210 / .1)}.ds-nav__link[aria-current=page]{color:#ebe3d2;border-color:rgb(235 227 210 / .2);box-shadow:inset 0 0 0 3px #0e121b,inset 0 0 0 4px #c7bfae}.ds-nav__link:focus-visible,.ds-trip:focus-visible{outline:2px solid #dcb877;outline-offset:3px}.ds-trip{display:inline-flex;align-items:center;gap:.55rem;min-height:2.5rem;padding:.25rem .35rem .25rem .6rem;border:1px solid rgb(194 154 91 / .55);background:#0e121b;color:#ebe3d2;text-decoration:none;font-size:.88rem}.ds-trip:hover{background:#161b27;border-color:#c29a5b}.ds-trip__count{display:inline-grid;place-items:center;min-width:1.5rem;height:1.5rem;background:#c29a5b;color:#0e121b;font-size:.75rem}"
     },
     {
       "name": "Almanac",
       "kind": "custom",
       "refersTo": "almanac",
-      "description": "Best months as a twelve-month strip: inked 3px rules on the good months.",
+      "description": "Best months as a twelve-month strip: brass 3px rules on the good months.",
       "html": "<div class=\"ds-alm\"><span class=\"ds-alm__label\">Best months</span><div class=\"ds-alm__m\"><span>J</span><span>F</span><span>M</span><span class=\"on\">A</span><span class=\"on\">M</span><span class=\"on\">J</span><span>J</span><span>A</span><span class=\"on\">S</span><span class=\"on\">O</span><span>N</span><span>D</span></div></div>",
-      "css": ".ds-alm{display:grid;grid-template-columns:auto 1fr;gap:.6rem;align-items:center;width:22rem}.ds-alm__label{font-family:'Fraunces Variable',Georgia,serif;font-variant-caps:all-small-caps;letter-spacing:.1em;font-size:.78rem;color:#6b7279}.ds-alm__m{display:grid;grid-template-columns:repeat(12,1fr);gap:3px}.ds-alm__m span{font-family:'Instrument Sans Variable',Arial,sans-serif;font-size:.7rem;text-align:center;padding-top:.45rem;border-top:3px solid rgb(20 25 30 / .12);color:#6b7279}.ds-alm__m span.on{border-top-color:#14191e;color:#14191e}"
+      "css": ".ds-alm{display:grid;grid-template-columns:auto 1fr;gap:.6rem;align-items:center;width:22rem}.ds-alm__label{font-family:'Fraunces Variable',Georgia,serif;font-variant-caps:all-small-caps;letter-spacing:.1em;font-size:.78rem;color:#9c9584}.ds-alm__m{display:grid;grid-template-columns:repeat(12,1fr);gap:3px}.ds-alm__m span{font-family:'Instrument Sans Variable',Arial,sans-serif;font-size:.7rem;text-align:center;padding-top:.45rem;border-top:3px solid rgb(235 227 210 / .1);color:#9c9584}.ds-alm__m span.on{border-top-color:#c29a5b;color:#ebe3d2}"
     }
   ],
   "narrative": {
     "northStar": "The Framed Window",
-    "overview": "**Creative North Star: \"The Framed Window\"**\n\nEvery page is a sheet of warm paper written in ink, and every real place on it is a photograph set into a window: a 1px rule, a 6px paper matte, the picture, and a small-caps caption beneath naming the place, the light and the photographer. The photographs carry all the colour. The paper, ink and hairline rules stay quiet so the places read as views, not advertisements. The homepage established this world and binds every other page.\n\nThe system is editorial and ledger-like rather than app-like. Content runs in columns divided by hairline rules; lists are ruled ledgers (an ink rule on top, soft rules between rows); numbers are tabular. Depth is almost absent: surfaces are flat paper, and the only lift is for things that float over the page for a moment. Motion is about windows: a photograph that flies from the homepage into the destination page's pinned window, a matte that falls away as a window opens, frames that ink in under the pointer.\n\nThe voice of the surface is plain and honest. Prices are always labelled indicative, catalogue photographs are always labelled as the catalogue's, and there is no payment UI anywhere.",
+    "overview": "**Creative North Star: \"The Framed Window\"**\n\nEvery page is a room at night (the palette is called Nocturne): a midnight ground, type in ivory, and every real place on it a photograph set into a window: a 1px rule, a 6px raised matte, the picture, and a small-caps caption beneath naming the place, the light and the photographer. The photographs are the light in the room and carry all the saturated colour. The midnight grounds, ivory type and hairline rules stay quiet so the places read as views, not advertisements; brass is kept for what is yours. The homepage established this world and binds every other page.\n\nThe system is editorial and ledger-like rather than app-like. Content runs in columns divided by hairline rules; lists are ruled ledgers (an ivory rule on top, soft rules between rows); numbers are tabular. Depth is almost absent: surfaces are flat, set apart by three tones of midnight, and the only lift is for things that float over the page for a moment. Motion is about windows: a photograph that flies from the homepage into the destination page's pinned window, a matte that falls away as a window opens, frames that warm to brass under the pointer.\n\nThe voice of the surface is plain and honest. Prices are always labelled indicative, catalogue photographs are always labelled as the catalogue's, and there is no payment UI anywhere.",
     "keyCharacteristics": [
-      "Warm paper ground, cool near-black ink, one hairline rule weight.",
+      "Midnight ground with a raised and a deepest tone, ivory type, one hairline rule weight; brass for what is yours.",
       "Photographs framed as windows: 1px rule, 6px matte, small-caps caption.",
       "Fraunces (variable, optical sizes) for names and headings; Instrument Sans for reading and controls.",
       "Square frames and panels; pill shape reserved for actions.",
@@ -325,13 +400,13 @@
     ],
     "rules": [
       {
-        "name": "The Photographs Carry the Colour Rule",
-        "body": "Interface colour is paper and ink. No tinted panels, gradients or brand hues compete with a photograph.",
+        "name": "The Photographs Are the Light Rule",
+        "body": "The photographs are the only saturated colour on the page. The interface is midnight, ivory and brass: no tinted panels, gradients or new hues compete with a photograph.",
         "section": "colors"
       },
       {
-        "name": "The Inverted Sill Rule",
-        "body": "Ink becomes the ground in exactly two places: the footer, and a selected state (pressed Add, current My Trip link, open phone menu button). Paper text on ink, never a third colour.",
+        "name": "The Brass Means Yours Rule",
+        "body": "Brass marks what the visitor has chosen or owns (trip count, pressed Add, chosen frames, order numerals, best months, the Send step, the My Trip link's frame) and the house fittings (lintel, footer hairline and labels, menu base rule, hover frames, primary hover, focus, selection). It is never a heading colour, a body text colour or a decorative fill.",
         "section": "colors"
       },
       {
@@ -351,11 +426,12 @@
       }
     ],
     "dos": [
-      "Do frame every photograph of a place as a window: 1px Hairline, 6px paper matte, small-caps caption beneath.",
+      "Do frame every photograph of a place as a window: 1px Hairline, 6px Raised Midnight matte, small-caps caption beneath.",
       "Do credit curated photographs (\"Photograph by …\") and label catalogue photographs as the catalogue's.",
       "Do keep the header at header-h (64px) and offset sticky elements from it; the wall and the window flight depend on it.",
       "Do label every price as indicative, in the place's own currency, with tabular figures.",
-      "Do separate content with hairline rules and open ledgers with an ink rule.",
+      "Do separate content with hairline rules and open ledgers with an ivory rule.",
+      "Do keep every text pair at WCAG AA on its own surface; Ash is the quietest text colour (6.3:1 on Midnight, 5.8:1 on Raised Midnight).",
       "Do set place and activity names in Fraunces, and controls and instructions in Instrument Sans.",
       "Do keep touch targets at least 2.75rem and give every motion a reduced-motion version."
     ],
@@ -363,9 +439,9 @@
       "Don't put a label, kicker or eyebrow above a heading.",
       "Don't add any payment UI: no Pay button, card field, checkout or copy implying online payment.",
       "Don't round windows, tiles, sheets or panels; the pill is for actions only.",
-      "Don't add shadows to anything at rest, or use colour outside paper, ink and the photographs.",
+      "Don't add shadows to anything at rest, or bring in any hue beyond midnight, ivory, brass and the photographs.",
       "Don't show an AI-generated image as a photograph of a real place, or invent testimonials, reviews or urgency.",
-      "Don't let Almanac Brass or Oxide spread beyond the almanac pick and form errors."
+      "Don't use brass for headings, body text or decorative fills, or for anything that is neither the visitor's nor a house fitting; keep Coral to form errors."
     ]
   }
 }
