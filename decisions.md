@@ -321,3 +321,27 @@
 - Why: the header's framed link and the builder's chapter rail already say where the visitor is
 - Rejected: keeping them, which repeated the heading beneath
 - Rests on: src/styles/builder.css
+
+## 2026-12-09 · The whole site takes the Nocturne palette: a midnight ground, ivory type, and brass for what is yours
+- Decided by: the designer chose Nocturne from four rendered directions; values by Claude (default)
+- Why: the brief asks for luxury without show; at night the photographs become the light in the room, and one metal used with a single meaning stays quiet
+- Rejected: Indigo & sandstone, Bottle green & ivory and Oxblood & bone (banded light pages); an earlier round of light palettes that changed only the dark panels and read the same as before
+- Rests on: /private/tmp/claude-502/s/825018991003/scratchpad/pal2/index.html (preview renders); src/styles/global.css :root
+
+## 2026-12-09 · Brass means "yours": trip count, pressed Add, chosen frames, order numerals, best months, the Send step; plus the lintel, the footer edge, hover and focus
+- Decided by: Claude (default)
+- Why: one meaning makes the metal readable rather than decorative, and keeps it from spreading into a gilded look
+- Rejected: brass primary buttons and brass current-page links, which gave brass two meanings and too much area
+- Rests on: src/styles/journey.css, src/styles/global.css
+
+## 2026-12-09 · Raised panels replace the inverted ink panels: the footer goes deepest, while the planner lane, the My Trip next step and the phone trip bar sit on the raised surface
+- Decided by: Claude (default)
+- Why: on a dark ground an inverted ivory block glares; depth by one step of midnight reads as a lit room rather than a poster
+- Rejected: ivory panels, which inverted the old ink panels literally
+- Rests on: src/pages/how-it-works.astro, src/pages/my-trip/index.astro, src/pages/destinations/[slug].astro
+
+## 2026-12-09 · Colour edges added in Nocturne are painted as inset shadows, not borders
+- Decided by: Claude (default)
+- Why: the brief limits the change to colour; a new border would change box sizes by a pixel
+- Rejected: borders on the footer, the trip bar and the next-step panel
+- Rests on: the designer's instruction to touch nothing but colour

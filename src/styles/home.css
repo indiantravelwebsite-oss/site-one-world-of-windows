@@ -17,7 +17,7 @@
 /* The matte: paper and a hairline inside the edge, as on every window; it falls away as the window opens. */
 .step__window::after {
   content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0;
-  box-shadow: inset 0 0 0 clamp(6px, 0.9vw, 12px) var(--paper), inset 0 0 0 calc(clamp(6px, 0.9vw, 12px) + 1px) var(--rule);
+  box-shadow: inset 0 0 0 clamp(6px, 0.9vw, 12px) var(--paper-2), inset 0 0 0 calc(clamp(6px, 0.9vw, 12px) + 1px) var(--rule);
 }
 @media (max-width: 699px) { .step__window { height: min(74svh, 128vw); } }
 @supports (animation-timeline: view()) {
@@ -54,7 +54,7 @@
 .mood { min-width: 0; }
 .mood__link { display: grid; gap: 0.6rem; color: inherit; text-decoration: none; }
 .mood__link:focus-visible { outline: none; }
-.mood__link:focus-visible .mood__pic { outline: 2px solid var(--ink); outline-offset: 4px; }
+.mood__link:focus-visible .mood__pic { outline: 2px solid var(--focus); outline-offset: 4px; }
 .mood__pic { position: relative; display: block; overflow: hidden; aspect-ratio: 4 / 3; background: var(--paper-2); }
 .mood__pic .window__pic { position: absolute; inset: 0; }
 .mood__pic img { transition: transform 900ms var(--ease-out); }
@@ -110,7 +110,7 @@
 .kpick__name a:hover { text-decoration: underline; text-underline-offset: 0.18em; }
 .kpick__price { margin-top: 0.3rem; font-size: var(--step--1); color: var(--ink-3); font-variant-numeric: tabular-nums; }
 .kpick__add { grid-column: 2; justify-self: start; }
-.kpick:has(.add[aria-pressed='true']) .kpick__pic { outline-color: var(--ink); }
+.kpick:has(.add[aria-pressed='true']) .kpick__pic { outline-color: var(--brass); }
 .kpanel__all { display: inline-block; margin-top: var(--space-3); font-size: var(--step--1); text-decoration: none; border-bottom: 1px solid var(--ink); padding-bottom: 0.15rem; }
 .sheet__blank--small p { font-size: var(--step--1); }
 @media (min-width: 700px) {
@@ -131,7 +131,7 @@
   .kind[aria-selected='true'] .kind__n, .kind[aria-current='true'] .kind__n { color: var(--ink-2); }
   .kind[aria-selected='true'] .kind__name, .kind[aria-current='true'] .kind__name { transform: translateX(0.9rem); }
   .kind { position: relative; }
-  .kind::before { content: ''; position: absolute; left: 0; top: 50%; width: 0.5rem; height: 1.5px; background: var(--ink); transform: scaleX(0); transform-origin: left; transition: transform 220ms var(--ease-out); }
+  .kind::before { content: ''; position: absolute; left: 0; top: 50%; width: 0.5rem; height: 1.5px; background: var(--brass); transform: scaleX(0); transform-origin: left; transition: transform 220ms var(--ease-out); }
   .kind[aria-selected='true']::before, .kind[aria-current='true']::before { transform: scaleX(1); }
   .kinds__sheet { position: sticky; top: calc(var(--header-h) + 1.5rem); max-height: calc(100svh - var(--header-h) - 3rem); overflow: auto; }
 }
