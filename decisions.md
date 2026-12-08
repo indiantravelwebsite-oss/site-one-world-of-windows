@@ -345,3 +345,21 @@
 - Why: the brief limits the change to colour; a new border would change box sizes by a pixel
 - Rejected: borders on the footer, the trip bar and the next-step panel
 - Rests on: the designer's instruction to touch nothing but colour
+
+## 2026-12-09 · The site takes Monochrome with oxblood: near-white pages, black bands, oxblood for what is yours, cream only behind the homepage wall
+- Decided by: the designer, choosing Monochrome with Heritage's oxblood touches and its cream for the hero only
+- Why: Nocturne's midnight, brass and ivory read as a generated look; black and near-white with one heritage colour follows award-winning luxury and travel sites
+- Rejected: Signal, Departures, Heritage and Linen as whole palettes; five black-ground palettes that differed only in tint; Nocturne
+- Rests on: Awwwards palettes for Travel Next Level (#010101, #F1F1F1) and Badrutt's Palace Hotel (#8B3126, #FDF9F3); docs/11-palette-options.md
+
+## 2026-12-09 · Black bands set sections apart: three moods, who does what, the planner's lane, the next step, the footer, and the trip bar on phones
+- Decided by: Claude (default), as rendered in the Monochrome option
+- Why: each is a set apart from the reading flow (a photo set, a diagram, the other party's role, a hand-off, the end); the pages between stay light for reading and choosing
+- Rejected: black header and black working band (Signal), which put the most-used controls on black
+- Rests on: docs/11-palette-options.md
+
+## 2026-12-09 · Inside black bands oxblood is only a fill under cream type; its tint #d98a78 is the only oxblood used as text
+- Decided by: Claude (default)
+- Why: #8b3126 on black is 2.4:1, below AA for text and controls
+- Rejected: oxblood text and lines on black
+- Rests on: contrast calculation, WCAG 2.2 1.4.3 and 1.4.11

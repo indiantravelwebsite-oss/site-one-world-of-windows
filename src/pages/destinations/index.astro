@@ -177,7 +177,7 @@ const pictured = destinations.filter((d) => photoFor(d.slug)).length;
   .dx__lede { font-family: var(--font-display); font-size: var(--step-1); font-weight: 350; font-variation-settings: 'opsz' 24; color: var(--ink-2); max-width: 40ch; line-height: 1.4; }
   @media (min-width: 1000px) { .dx__head { grid-template-columns: 7fr 4fr; align-items: end; column-gap: var(--space-4); } }
 
-  .dx__bar { position: sticky; top: var(--header-h); z-index: 20; margin-top: clamp(2rem, 5vw, 3.5rem); background: color-mix(in srgb, var(--paper) 96%, transparent); backdrop-filter: blur(6px); border-block: 1px solid var(--rule); }
+  .dx__bar { position: sticky; top: var(--header-h); z-index: 20; margin-top: clamp(2rem, 5vw, 3.5rem); background: var(--paper-2); backdrop-filter: blur(6px); border-block: 1px solid var(--rule); }
   .dx__controls { display: grid; gap: 0.75rem 1.5rem; padding-block: 0.85rem 0.55rem; grid-template-columns: 1fr; }
   .dx__field { display: grid; gap: 0.3rem; border: 0; padding: 0; margin: 0; min-width: 0; }
   .dx__field > label, .dx__field legend { font-family: var(--font-display); font-variant-caps: all-small-caps; letter-spacing: 0.12em; font-size: var(--step--1); color: var(--ink-2); padding: 0; }
@@ -212,7 +212,7 @@ const pictured = destinations.filter((d) => photoFor(d.slug)).length;
   .dx__window:hover .dx__name { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.12em; }
   .dx__meta { color: var(--ink-3); font-size: var(--step--1); }
   .dx__months { max-width: 11rem; }
-  .dx__credit { position: absolute; top: 0.85rem; left: 0.85rem; padding: 0.15rem 0.45rem; background: rgb(14 18 27 / 0.86); font-family: var(--font-display); font-variant-caps: all-small-caps; letter-spacing: 0.1em; font-size: 0.72rem; color: var(--ink-2); pointer-events: none; }
+  .dx__credit { position: absolute; top: 0.85rem; left: 0.85rem; padding: 0.15rem 0.45rem; background: rgb(241 241 241 / 0.9); font-family: var(--font-display); font-variant-caps: all-small-caps; letter-spacing: 0.1em; font-size: 0.72rem; color: var(--ink-2); pointer-events: none; }
   .dx__none { margin-top: var(--space-5); display: grid; gap: var(--space-2); justify-items: start; color: var(--ink-2); max-width: 46ch; }
   .dx__none-title { font-family: var(--font-display); font-size: var(--step-3); line-height: 1.05; color: var(--ink); }
   .dx__foot { margin-top: var(--space-5); padding-top: var(--space-2); border-top: 1px solid var(--rule); color: var(--ink-3); font-size: var(--step--1); max-width: 70ch; }

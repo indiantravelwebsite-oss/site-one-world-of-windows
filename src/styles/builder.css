@@ -21,7 +21,7 @@
 .rail__btn:not(:disabled):hover .rail__name { text-decoration: underline; text-underline-offset: 0.2em; }
 .rail__mark { flex: none; width: 0.85rem; height: 0.85rem; border-radius: 0; border: 1.5px solid currentColor; position: relative; }
 .rail__item[data-state='current'] .rail__mark { background: var(--ink); box-shadow: inset 0 0 0 2.5px var(--paper); }
-.rail__item[data-state='done'] .rail__mark { background: var(--brass); border-color: var(--brass); }
+.rail__item[data-state='done'] .rail__mark { background: var(--yours); border-color: var(--yours); }
 .rail__item[data-state='done'] .rail__mark::after { content: ''; position: absolute; left: 0.24rem; top: 0.1rem; width: 0.2rem; height: 0.38rem; border: solid var(--paper); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
 .rail__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rail__sum { display: block; margin-top: 0.15rem; font-size: 0.75rem; color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
