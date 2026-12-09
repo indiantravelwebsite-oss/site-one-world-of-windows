@@ -3,6 +3,7 @@ import { defineConfig, envField } from 'astro/config';
 import cloudflare from '@astrojs/cloudflare';
 
 export default defineConfig({
+  site: 'https://www.vectistravel.in',
   output: 'server',
   adapter: cloudflare({
     // Variants are generated at build time by scripts/images.mjs; no runtime image service needed.

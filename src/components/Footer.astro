@@ -9,12 +9,11 @@ const promises = Astro.url.pathname !== '/how-it-works';
 const places = await destinationIndex().catch(() => []);
 const c = BRAND.contact;
 const contact = [
-  c.phone && { k: 'Phone', v: c.phone, href: `tel:${c.phone.replace(/[^+\d]/g, '')}` },
-  c.whatsapp && { k: 'WhatsApp', v: c.whatsapp, href: `https://wa.me/${c.whatsapp.replace(/[^\d]/g, '')}` },
-  c.email && { k: 'Email', v: c.email, href: `mailto:${c.email}` },
-  c.hours && { k: 'Hours', v: c.hours },
-  c.address && { k: 'Address', v: c.address },
-].filter(Boolean) as { k: string; v: string; href?: string }[];
+  c.phones.length > 0 && { k: 'Phone', links: c.phones.map((p) => ({ v: p.label, href: `tel:${p.tel}` })) },
+  c.whatsapp && { k: 'WhatsApp', links: [{ v: c.whatsapp, href: `https://wa.me/${c.whatsapp.replace(/[^\d]/g, '')}` }] },
+  c.email && { k: 'Email', links: [{ v: c.email, href: `mailto:${c.email}` }] },
+  c.hours && { k: 'Hours', links: [{ v: c.hours }] },
+].filter(Boolean) as { k: string; links: { v: string; href?: string }[] }[];
 ---
 <footer class="site-footer">
   <div class="wrap">
@@ -33,7 +32,8 @@ const contact = [
         <p class="foot__tag">{BRAND.tagline}</p>
         {contact.length > 0 && (
           <dl class="foot__contact" aria-label="Contact">
-            {contact.map((x) => <div><dt>{x.k}</dt><dd>{x.href ? <a href={x.href}>{x.v}</a> : x.v}</dd></div>)}
+            {contact.map((x) => <div><dt>{x.k}</dt><dd>{x.links.map((l) => l.href ? <a href={l.href}>{l.v}</a> : <span>{l.v}</span>)}</dd></div>)}
+            {c.address && <div><dt>Office</dt><dd><address>{c.address.lines.map((l) => <span>{l}</span>)}</address></dd></div>}
           </dl>
         )}
       </div>

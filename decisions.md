@@ -375,3 +375,15 @@
 - Why: the wall reports ready one frame before it moves tiles into the carousel; measuring then sent the photograph above the screen
 - Rejected: measuring at wall:ready
 - Rests on: docs/12-window-flight-fix.md
+
+## 2026-12-09 · The brand is Vectis Travel; Vectis Travel Private Limited is the legal name, with its Mumbai office, email and two phone numbers
+- Decided by: the designer gave the company details and the domain; the trading name "Vectis Travel" by Claude (default), from the company name and vectistravel.in
+- Why: the temporary label "Site One" waited for the registered company
+- Rejected: showing the full legal name in the header, which is a registration, not a brand
+- Rests on: the designer's message of 2026-12-09; src/config/brand.ts
+
+## 2026-12-09 · When an enquiry cannot be sent from the site, the send step offers the phone numbers and email
+- Decided by: Claude (default)
+- Why: online enquiries are not open yet (the endpoint answers 503); a visitor who has finished the details should still reach a person
+- Rejected: a contact page of its own, which the footer and How it works already cover
+- Rests on: src/scripts/builder.ts

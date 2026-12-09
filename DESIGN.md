@@ -1,5 +1,5 @@
 ---
-name: Site One
+name: Vectis Travel
 description: Real photographs of real places, framed as windows on a near-white page; a person, not a checkout, at the end.
 colors:
   paper: "#f1f1f1"

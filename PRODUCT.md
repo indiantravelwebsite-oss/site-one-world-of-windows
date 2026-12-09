@@ -26,7 +26,7 @@ Real photographs of real places as the way in ("windows"), and a person, not a c
 - No payment gateway, no Pay button, no copy implying online payment.
 - Catalogue prices are starting prices, labelled indicative, in each place's own currency; no totals across currencies.
 - The enquiry endpoint returns "unavailable" until a safe write path exists; success is never faked.
-- The brand name is a temporary label ("Site One") held in one config value; the registered name and contact details are pending.
+- The company is Vectis Travel Private Limited, trading as Vectis Travel, at www.vectistravel.in. Name, address (Office 42/B, 4th Floor, B Wing, Mittal Court, Nariman Point, Mumbai 400021), email (admin@vectistravel.in) and phones (+91 70211 62567, +91 90822 86248) live in one config value, src/config/brand.ts. WhatsApp and office hours are not confirmed.
 - The homepage (wall, carousel and the sections below it) is locked.
 - The window flight from homepage to destination page is kept; its landing spot may move.
 

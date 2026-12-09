@@ -2,6 +2,7 @@
 import Base from '../layouts/Base.astro';
 import WindowImage from '../components/WindowImage.astro';
 import { LIBRARY } from '../lib/images';
+import { BRAND } from '../config/brand';
 import { listDestinations, activityCounts } from '../lib/catalogue';
 const [places, counts] = await Promise.all([listDestinations(), activityCounts()]);
 const total = [...counts.values()].reduce((a, b) => a + b, 0);
@@ -13,6 +14,7 @@ const questions = [
   ['Why do prices say “indicative”?', 'They are the catalogue’s starting prices, in each place’s own currency. The real price depends on your dates, group and choices, and is the one you agree with your planner.'],
   ['Can I choose activities in more than one place?', 'Yes. Add from as many destinations as you like. My Trip groups them by place, and you can change the order of the places.'],
   ['What if I have not decided dates or who is going?', 'Where you have not decided, say so in the trip details. The planner works it out with you.'],
+  ['How do I reach a person directly?', `Call ${BRAND.contact.phones.map((p) => `<a href="tel:${p.tel}">${p.label}</a>`).join(' or ')}, or email <a href="mailto:${BRAND.contact.email}">${BRAND.contact.email}</a>. The office is at ${BRAND.contact.address.street}, ${BRAND.contact.address.locality} ${BRAND.contact.address.postalCode}.`],
   ['What do I need to send an enquiry?', 'At least one activity in My Trip, your name, a phone number and an email address, so a planner can reach you.'],
 ];
 ---
@@ -75,7 +77,7 @@ const questions = [
             {questions.map(([q, a]) => (
               <details class="hw__q">
                 <summary><span>{q}</span><span class="hw__q-mark" aria-hidden="true"></span></summary>
-                <p>{a}</p>
+                <p set:html={a} />
               </details>
             ))}
           </div>

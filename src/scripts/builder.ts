@@ -234,7 +234,18 @@ function reviewHtml(c: Context) {
 function sendStateHtml() {
   if (!sendState) return '';
   const head = { unavailable: 'Not sent: enquiries are not open yet', network: 'Not confirmed as sent', invalid: 'Not sent: some answers need attention', items: 'Not sent: the selection has changed', error: 'Not sent' }[sendState.kind];
-  return `<div class="notice notice--${sendState.kind}"><p class="notice__title">${head}</p><p>${esc(sendState.message)}</p></div>`;
+  const reach = sendState.kind === 'unavailable' || sendState.kind === 'network' || sendState.kind === 'error' ? reachHtml() : '';
+  return `<div class="notice notice--${sendState.kind}"><p class="notice__title">${head}</p><p>${esc(sendState.message)}</p>${reach}</div>`;
+}
+
+/** The company's phone numbers and email, for when the enquiry could not be sent from here. */
+function reachHtml() {
+  let c: { phones?: { label: string; tel: string }[]; email?: string | null } = {};
+  try { c = JSON.parse($('[data-builder]')?.dataset.contact ?? '{}'); } catch {}
+  const phones = (c.phones ?? []).map((p) => `<a href="tel:${esc(p.tel)}">${esc(p.label)}</a>`);
+  if (!phones.length && !c.email) return '';
+  const parts = [phones.length ? `call ${phones.join(' or ')}` : '', c.email ? `email <a href="mailto:${esc(c.email)}">${esc(c.email)}</a>` : ''].filter(Boolean);
+  return `<p class="notice__reach">To talk to a person at ${esc(brand())} now, ${parts.join(', or ')}.</p>`;
 }
 
 /* ---------- Drawing ---------- */

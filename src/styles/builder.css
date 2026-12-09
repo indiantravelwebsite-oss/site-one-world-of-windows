@@ -193,6 +193,8 @@
 .send__status:focus { outline: none; }
 .notice { border: 1px solid var(--ink); background: var(--paper); padding: 0.85rem 1rem; font-size: var(--step--1); max-width: 40rem; }
 .notice__title { font-weight: 600; color: var(--ink); margin-bottom: 0.25rem; }
+.notice__reach { margin-top: 0.6rem; padding-top: 0.6rem; border-top: 1px solid var(--rule-soft); }
+.notice__reach a { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .notice--invalid, .notice--items { border-left-color: var(--error); }
 @media (min-width: 900px) { .send { grid-template-columns: 1.15fr 1fr; } }
 .q__actions--review { border-top: 0; margin-top: var(--space-3); padding-top: 0; }

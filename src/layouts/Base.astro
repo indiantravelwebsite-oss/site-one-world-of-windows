@@ -14,6 +14,19 @@ interface Props {
   description?: string;
 }
 const { title, description = BRAND.tagline } = Astro.props;
+const canonical = new URL(Astro.url.pathname, BRAND.url).href;
+const c = BRAND.contact;
+// The company, for search engines: name, address and how to reach a person.
+const company = {
+  '@context': 'https://schema.org',
+  '@type': 'TravelAgency',
+  name: BRAND.name,
+  legalName: BRAND.legalName,
+  url: BRAND.url,
+  email: c.email ?? undefined,
+  telephone: c.phones.map((p) => p.tel),
+  address: { '@type': 'PostalAddress', streetAddress: c.address.street, addressLocality: c.address.locality, addressRegion: c.address.region, postalCode: c.address.postalCode, addressCountry: c.address.country },
+};
 ---
 <!doctype html>
 <html lang="en">
@@ -25,6 +38,8 @@ const { title, description = BRAND.tagline } = Astro.props;
     <meta name="color-scheme" content="light" />
     <meta name="theme-color" content="#f1f1f1" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="canonical" href={canonical} />
+    <script type="application/ld+json" set:html={JSON.stringify(company)} />
     <ClientRouter />
     <noscript><style>[data-js-only] { display: none !important; } [data-nojs][hidden], [data-nojs] { display: block !important; }</style></noscript>
   </head>

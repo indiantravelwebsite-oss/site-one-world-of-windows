@@ -6,7 +6,7 @@ import { BRAND } from '../../config/brand';
 import '../../styles/builder.css';
 ---
 <Base title="Plan the details" description="A few questions about your trip, for the planner who will reply.">
-  <section class="builder" data-builder data-brand={BRAND.name} aria-label="Plan the details">
+  <section class="builder" data-builder data-brand={BRAND.name} data-contact={JSON.stringify({ phones: BRAND.contact.phones, email: BRAND.contact.email })} aria-label="Plan the details">
     <div class="wrap builder__grid">
       <div class="builder__main">
         <nav class="rail" aria-label="Chapters">
