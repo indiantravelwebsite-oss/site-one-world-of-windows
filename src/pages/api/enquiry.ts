@@ -18,10 +18,11 @@ async function limited(request: Request): Promise<boolean> {
   try {
     const { env } = await import('cloudflare:workers');
     const limiter = (env as { ENQUIRY_LIMIT?: { limit(o: { key: string }): Promise<{ success: boolean }> } }).ENQUIRY_LIMIT;
-    if (!limiter) return false;
+    if (!limiter) { console.warn('rate limit: ENQUIRY_LIMIT binding not found'); return false; }
     const key = request.headers.get('cf-connecting-ip') ?? 'unknown';
     return !(await limiter.limit({ key })).success;
-  } catch {
+  } catch (e) {
+    console.warn('rate limit check failed', (e as Error).message);
     return false;
   }
 }
