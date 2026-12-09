@@ -31,7 +31,5 @@ export default defineConfig({
   },
   vite: {
     build: { minify: true },
-    // Temporary: the Cloudflare Quick Tunnel hostname for design review. Remove when the review ends.
-    server: { allowedHosts: ['seventh-connecticut-tech-tumor.trycloudflare.com'] },
   },
 });
