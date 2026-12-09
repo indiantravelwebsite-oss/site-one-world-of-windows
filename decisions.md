@@ -387,3 +387,9 @@
 - Why: online enquiries are not open yet (the endpoint answers 503); a visitor who has finished the details should still reach a person
 - Rejected: a contact page of its own, which the footer and How it works already cover
 - Rests on: src/scripts/builder.ts
+
+## 2026-12-09 · The two database logins are created with SQL and connect to the direct host
+- Decided by: Claude (default), after the permission check failed with console-made roles
+- Why: roles made through the Neon console or API join neon_superuser, which reads and writes every table and cannot be revoked; the site's login must only be able to submit
+- Rejected: the console Roles page; the connection pooler, which kept the deleted roles' identities and refused the new ones
+- Rests on: the permission checks recorded in docs/13-enquiries-setup.md

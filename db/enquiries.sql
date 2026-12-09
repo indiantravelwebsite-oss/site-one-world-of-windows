@@ -1,7 +1,10 @@
 -- Vectis Travel enquiries. Run as the project owner on the dev branch first, then on production.
--- Two login roles are created in the Neon console (Roles), which generates their passwords:
+-- Two login roles, created with SQL as the owner (create role ... with login password '...'):
 --   vectis_site   the website: may only call submit_enquiry(), cannot read any enquiry
 --   vectis_admin  the admin page: reads enquiries and updates their status and notes
+-- Not through the Neon console or API: roles made there join neon_superuser, which can read and
+-- write every table, and that membership cannot be revoked. The site connects to the direct
+-- (non-pooler) host.
 
 create extension if not exists pgcrypto;     -- gen_random_bytes, for references
 
@@ -62,6 +65,7 @@ revoke all on function submit_enquiry(jsonb) from public;
 revoke all on enquiries from public;
 
 -- Run once both roles exist:
+-- grant usage on schema public to vectis_site, vectis_admin;
 -- grant execute on function submit_enquiry(jsonb) to vectis_site;
 -- grant select on enquiries to vectis_admin;
 -- grant update (status, status_changed_at, notes) on enquiries to vectis_admin;
