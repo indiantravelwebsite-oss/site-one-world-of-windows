@@ -1,0 +1,30 @@
+---
+/** The planners' pages: no site header, footer or trip scripts; never indexed or cached. */
+import '@fontsource-variable/fraunces/full.css';
+import '@fontsource-variable/instrument-sans';
+import '../styles/global.css';
+import '../styles/admin.css';
+import WindowMark from '../components/WindowMark.astro';
+import { BRAND } from '../config/brand';
+interface Props { title: string; who: string }
+const { title, who } = Astro.props;
+Astro.response.headers.set('Cache-Control', 'no-store');
+Astro.response.headers.set('X-Robots-Tag', 'noindex, nofollow');
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>{title} · {BRAND.name} admin</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body class="adm">
+    <header class="adm__bar">
+      <a class="adm__brand" href="/admin"><WindowMark /><span>{BRAND.name}</span><span class="adm__section">Enquiries</span></a>
+      <p class="adm__who">{who}</p>
+    </header>
+    <main class="adm__main"><slot /></main>
+  </body>
+</html>

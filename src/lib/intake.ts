@@ -1,11 +1,10 @@
 /**
- * Enquiry intake: the record an enquiry becomes, its mapping onto the existing AtlasDore
- * `trip_requests` / `trip_request_activities` tables, and the write itself.
- *
- * The write is not connected: this site has no write credential and no safe test database for
- * enquiries. writeEnquiry() therefore reports "unavailable" and nothing is stored or sent. A visitor
- * is told so, and their draft stays on their device.
+ * Enquiry intake: the record an enquiry becomes, and the write to Vectis Travel's own database
+ * (db/enquiries.sql). The site's database role may only call submit_enquiry(); it cannot read
+ * enquiries. Without INTAKE_DATABASE_URL, writeEnquiry() reports "unavailable", nothing is stored,
+ * and the visitor is told so while their draft stays on their device.
  */
+import { INTAKE_DATABASE_URL } from 'astro:env/server';
 import { ENQUIRY_SCHEMA, AIRLINES, CABINS, STAYS, VISA, type Answers } from './trip-questions';
 import type { Resolved } from './resolve';
 
@@ -75,9 +74,20 @@ export function toTripRequest(rec: EnquiryRecord) {
   };
 }
 
-export type WriteResult = { ok: true; reference: string } | { ok: false; reason: 'unavailable' };
+export type WriteResult = { ok: true; reference: string } | { ok: false; reason: 'unavailable' | 'failed' };
 
-/** Durable write of an enquiry. Not connected: see the comment at the top of this file. */
-export async function writeEnquiry(_rec: EnquiryRecord): Promise<WriteResult> {
-  return { ok: false, reason: 'unavailable' };
+/** Durable write of an enquiry: one row per draft, returning its reference only after commit. A
+ *  retried send of the same draft returns the reference it already has. */
+export async function writeEnquiry(rec: EnquiryRecord): Promise<WriteResult> {
+  if (!INTAKE_DATABASE_URL) return { ok: false, reason: 'unavailable' };
+  try {
+    const { neon } = await import('@neondatabase/serverless');
+    const sql = neon(INTAKE_DATABASE_URL);
+    const rows = await sql`select submit_enquiry(${JSON.stringify(rec)}::jsonb) as reference`;
+    const reference = rows[0]?.reference as string | undefined;
+    return reference ? { ok: true, reference } : { ok: false, reason: 'failed' };
+  } catch (e) {
+    console.error('enquiry write failed', (e as Error).message);
+    return { ok: false, reason: 'failed' };
+  }
 }

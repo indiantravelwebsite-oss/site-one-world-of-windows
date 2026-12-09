@@ -1,0 +1,75 @@
+---
+import Admin from '../../layouts/Admin.astro';
+import { admin } from '../../lib/access';
+import { getEnquiry, updateEnquiry, STATUSES, type Status } from '../../lib/admin-db';
+import { when, answerLines, travellers } from '../../lib/admin-format';
+
+const who = await admin(Astro.request, Astro.url);
+if (!who) return Astro.rewrite('/404');
+const ref = (Astro.params.ref ?? '').toUpperCase();
+if (!/^VT-\d{6}-[A-Z0-9]{4}$/.test(ref)) return Astro.rewrite('/404');
+
+let saved = false;
+let failed = false;
+if (Astro.request.method === 'POST') {
+  const origin = Astro.request.headers.get('origin');
+  if (!origin || new URL(origin).host !== Astro.url.host) return new Response('Forbidden', { status: 403 });
+  const form = await Astro.request.formData();
+  const status = String(form.get('status') ?? '') as Status;
+  const notes = String(form.get('notes') ?? '');
+  if (STATUSES.includes(status)) { saved = await updateEnquiry(ref, status, notes); failed = !saved; } else failed = true;
+}
+const e = await getEnquiry(ref);
+if (!e) return Astro.rewrite('/404');
+const groups = answerLines(e);
+---
+<Admin title={e.reference} who={who.email}>
+  <p class="adm__back"><a href="/admin">All enquiries</a></p>
+  <header class="adm__head adm__head--one">
+    <h1>{e.name}</h1>
+    <p class="adm__meta">{e.reference} · received {when(e.received_at)} · <span class="adm__status" data-s={e.status}>{e.status}</span>{e.status_changed_at && ` since ${when(e.status_changed_at)}`}</p>
+  </header>
+
+  <div class="adm__grid">
+    <div>
+      <section class="adm__block" aria-labelledby="h-contact">
+        <h2 id="h-contact">Contact</h2>
+        <dl class="adm__dl">
+          <div><dt>Phone</dt><dd><a href={`tel:${e.phone.replace(/[^+\d]/g, '')}`}>{e.phone}</a></dd></div>
+          <div><dt>Email</dt><dd><a href={`mailto:${e.email}?subject=${encodeURIComponent(`Your trip enquiry ${e.reference}`)}`}>{e.email}</a></dd></div>
+          {e.answers.contact?.note && <div><dt>Their note</dt><dd>{e.answers.contact.note}</dd></div>}
+        </dl>
+      </section>
+
+      <section class="adm__block" aria-labelledby="h-trip">
+        <h2 id="h-trip">The trip</h2>
+        {e.places.map((p) => (
+          <div class="adm__place">
+            <h3><a href={`/destinations/${p.slug}`}>{p.name}</a></h3>
+            <ul>{e.activities.filter((a) => a.slug === p.slug).map((a) => <li><a href={`/destinations/${p.slug}#act-${a.id.slice(0, 8)}-row`}>{a.name}</a></li>)}</ul>
+          </div>
+        ))}
+        <p class="adm__small">{travellers(e)}</p>
+      </section>
+
+      <section class="adm__block" aria-labelledby="h-answers">
+        <h2 id="h-answers">Answers</h2>
+        <dl class="adm__dl">
+          {groups.filter((g) => g.id !== 'contact').map((g) => <div><dt>{g.title}</dt><dd>{g.lines.map((l) => <span>{l}</span>)}</dd></div>)}
+        </dl>
+      </section>
+    </div>
+
+    <form class="adm__form" method="post" aria-labelledby="h-progress">
+      <h2 id="h-progress">Progress</h2>
+      <fieldset>
+        <legend class="visually-hidden">Status</legend>
+        {STATUSES.map((s) => <label class="adm__radio"><input type="radio" name="status" value={s} checked={e.status === s} /><span>{s[0].toUpperCase() + s.slice(1)}</span></label>)}
+      </fieldset>
+      <label class="adm__notes"><span>Notes for the team</span><textarea name="notes" rows="8">{e.notes}</textarea></label>
+      <button class="btn" type="submit">Save</button>
+      {saved && <p class="adm__msg" role="status">Saved.</p>}
+      {failed && <p class="adm__msg adm__msg--bad" role="alert">Not saved. Try again.</p>}
+    </form>
+  </div>
+</Admin>

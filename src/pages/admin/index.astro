@@ -1,0 +1,42 @@
+---
+import Admin from '../../layouts/Admin.astro';
+import { admin } from '../../lib/access';
+import { listEnquiries, adminConfigured, STATUSES, type Status } from '../../lib/admin-db';
+import { when, travellers, datesShort } from '../../lib/admin-format';
+
+const who = await admin(Astro.request, Astro.url);
+if (!who) return Astro.rewrite('/404');
+const filter = STATUSES.includes(Astro.url.searchParams.get('status') as Status) ? (Astro.url.searchParams.get('status') as Status) : undefined;
+const rows = await listEnquiries(filter);
+---
+<Admin title="Enquiries" who={who.email}>
+  <header class="adm__head">
+    <h1>Enquiries</h1>
+    <nav class="adm__filters" aria-label="Filter by status">
+      <a href="/admin" aria-current={!filter ? 'page' : undefined}>All</a>
+      {STATUSES.map((s) => <a href={`/admin?status=${s}`} aria-current={filter === s ? 'page' : undefined}>{s[0].toUpperCase() + s.slice(1)}</a>)}
+    </nav>
+  </header>
+  {!adminConfigured() ? (
+    <p class="adm__empty">The admin database connection is not configured.</p>
+  ) : rows.length === 0 ? (
+    <p class="adm__empty">{filter ? `No enquiries marked ${filter}.` : 'No enquiries yet.'}</p>
+  ) : (
+    <table class="adm__table">
+      <thead><tr><th scope="col">Reference</th><th scope="col">Received</th><th scope="col">Name</th><th scope="col">Places</th><th scope="col">Travellers</th><th scope="col">Dates</th><th scope="col">Status</th></tr></thead>
+      <tbody>
+        {rows.map((e) => (
+          <tr data-status={e.status}>
+            <td><a href={`/admin/${e.reference}`}>{e.reference}</a></td>
+            <td>{when(e.received_at)}</td>
+            <td>{e.name}</td>
+            <td>{e.places.map((p) => p.name).join(' → ')}</td>
+            <td>{travellers(e)}</td>
+            <td>{datesShort(e)}</td>
+            <td><span class="adm__status" data-s={e.status}>{e.status}</span></td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  )}
+</Admin>
