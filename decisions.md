@@ -393,3 +393,27 @@
 - Why: roles made through the Neon console or API join neon_superuser, which reads and writes every table and cannot be revoked; the site's login must only be able to submit
 - Rejected: the console Roles page; the connection pooler, which kept the deleted roles' identities and refused the new ones
 - Rests on: the permission checks recorded in docs/13-enquiries-setup.md
+
+## 2026-12-09 · The site's one address is www.vectistravel.in; the bare domain moves there permanently
+- Decided by: Claude (default), from the canonical URL already in src/config/brand.ts
+- Why: one address per page for search engines and shared links; www keeps cookies off the bare domain
+- Rejected: the bare domain as the address; serving both without a redirect; a redirect in Astro middleware, which never runs for files Cloudflare serves straight from the assets
+- Rests on: Cloudflare redirect rule "Bare domain to www"
+
+## 2026-12-09 · GoDaddy keeps the mail; Cloudflare holds its records as DNS only
+- Decided by: Claude (default)
+- Why: the mailbox admin@vectistravel.in is GoDaddy's; proxying mail hostnames breaks mail
+- Rejected: moving mail elsewhere as part of the domain switch
+- Rests on: the records imported from GoDaddy on 2026-12-09
+
+## 2026-12-09 · Enquiry sends are limited at Cloudflare's edge: 5 per 10 seconds per address
+- Decided by: Claude (default)
+- Why: the Worker's own rate-limit binding never refused a send in testing; the Free plan's rule allows a 10-second window only
+- Rejected: relying on the binding alone
+- Rests on: Security rule "Enquiry sends"; test of 2026-12-09 (429 on the 7th rapid send)
+
+## 2026-12-09 · The workers.dev address is off
+- Decided by: Claude (default), Wrangler's default once custom domains are set
+- Why: a second public copy of the site would sit outside the redirect and the rate-limit rule
+- Rejected: keeping it for previews
+- Rests on: wrangler.jsonc
