@@ -363,3 +363,15 @@
 - Why: #8b3126 on black is 2.4:1, below AA for text and controls
 - Rejected: oxblood text and lines on black
 - Rests on: contrast calculation, WCAG 2.2 1.4.3 and 1.4.11
+
+## 2026-12-09 · The window flight's photograph moves on the compositor, and window flights skip the browser's view transition
+- Decided by: Claude (default), to fix the lag the designer reported
+- Why: a view transition stops all drawing during the page swap (212 ms at 4x CPU); main-thread frame-by-frame movement stalled with every busy moment
+- Rejected: keeping the view transition and only trimming main-thread work, which left the 57–212 ms freeze at the swap
+- Rests on: docs/12-window-flight-fix.md
+
+## 2026-12-09 · Back trusts the window remembered at the click, and re-measures only after the wall has applied its restored state
+- Decided by: Claude (default)
+- Why: the wall reports ready one frame before it moves tiles into the carousel; measuring then sent the photograph above the screen
+- Rejected: measuring at wall:ready
+- Rests on: docs/12-window-flight-fix.md

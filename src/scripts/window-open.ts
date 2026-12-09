@@ -2,27 +2,33 @@
  * Opening a window: one photograph travels between the homepage window and the destination hero,
  * forward on click and back on Browser Back.
  *
- * Movement. The photograph is an overlay on <html> (outside the body Astro swaps). It moves by
- * composited transforms only: an outer box scaled to the current rectangle, an inner image counter-
- * scaled so it always shows the cover crop at the photograph's focal point (the same arithmetic as
- * object-fit: cover + object-position), so the crop changes proportion continuously and lands on the
- * hero's exact pixels. No layout or paint per frame, no geometry reads per frame.
+ * Movement. The photograph is an overlay on <html> (outside the body Astro swaps). Its path is computed
+ * once from the flight's ease and handed to the compositor as keyframes (Web Animations): an outer box
+ * scaled to the current rectangle, an inner image counter-scaled so it always shows the cover crop at
+ * the photograph's focal point (the same arithmetic as object-fit: cover + object-position). Building
+ * the next page, laying it out and decoding its images happen on the main thread while the compositor
+ * keeps the photograph moving, so the page change no longer shows as a stall.
  *
- * Forward. The target is measured before navigating, from the destination hero markup built off-screen
- * with the destination's own name and line, so the flight is a single tween with one ease. The page
- * underneath is Astro's own navigation; its view transition cross-fades the subdued wall into the
- * destination page while the photograph (its own view-transition group, animation none) is drawn
- * live above. If the real hero differs from the measurement, or the page scrolls or resizes, the
- * target is blended to the new one over the rest of the flight, so neither position nor speed jumps.
+ * Page change. Window flights skip the browser's view transition, which stops all drawing while the
+ * page is swapped and snapshotted. The flight cross-fades itself: the page being left fades to bare
+ * paper, the arriving page's words and details fade in on the compositor. Other navigations keep the
+ * view transition.
+ *
+ * Forward. The target is measured before navigating, from the destination hero markup built off-screen,
+ * so the flight is a single movement with one ease. If the real hero differs from the measurement, or
+ * the page scrolls or resizes, the movement is rebuilt from where the photograph is to the new target,
+ * blending over the rest of the flight, so neither position nor speed jumps.
  *
  * Handoffs. The travelling copy is decoded before the original window is hidden. The hero image is
  * decoded before the copy is removed. A sharper file fades in under the same crop when decoded.
  *
- * Back. The hero photograph returns to its window once the homepage has restored its scroll and
- * carousel offset (wall:ready). Text it would pass over (the hero copy, the carousel heading) stays
+ * Back. The hero photograph returns to the window it left, from the rectangle remembered at the click
+ * when the viewport and restored scroll match; otherwise from the window measured once the homepage
+ * has restored its scroll and carousel offset (wall:ready) and laid them out. A hero scrolled out of
+ * view returns from the top edge. Text it would pass over (the hero copy, the carousel heading) stays
  * hidden until the photograph has cleared it. Without a visible window, the photograph fades.
  *
- * Ownership. One Flight owns every tween, delayed call and pending image wait; abort() cancels them
+ * Ownership. One Flight owns every animation, delayed call and pending image wait; abort() cancels them
  * and leaves the current page fully visible.
  *
  * Not taken over: modified clicks, non-primary buttons, reduced motion, missing data. Those follow the
@@ -90,6 +96,7 @@ class Photo {
   ratio: number;
   fx: number;
   fy: number;
+  innerW = 1;
 
   constructor(src: string, ratio: number, focal: [number, number], size: Box) {
     this.ratio = ratio;
@@ -113,20 +120,29 @@ class Photo {
     this.el.style.height = `${T.h}px`;
     // Inner image: cover of T at the photograph's own proportions.
     const iw = Math.max(T.w, T.h * this.ratio);
+    this.innerW = iw;
     this.inner.style.width = `${iw}px`;
     this.inner.style.height = `${iw / this.ratio}px`;
   }
 
-  /** Shows the photograph as an object-fit: cover crop of box B, zoomed by z about B's centre. */
-  render(B: Box, z = 1) {
+  /** The two transforms that show the photograph as an object-fit: cover crop of box B, zoomed by z
+   *  about B's centre: the outer box, and the image inside it counter-scaled. */
+  transforms(B: Box, z = 1): [string, string] {
     const sx = B.w / this.T.w, sy = B.h / this.T.h;
-    this.el.style.transform = `translate3d(${B.x}px, ${B.y}px, 0) scale(${sx}, ${sy})`;
     const iw = Math.max(B.w, B.h * this.ratio), ih = iw / this.ratio; // cover of B
     let ox = (B.w - iw) * this.fx, oy = (B.h - ih) * this.fy;
     ox = B.w / 2 + z * (ox - B.w / 2);
     oy = B.h / 2 + z * (oy - B.h / 2);
-    const k = (iw * z) / parseFloat(this.inner.style.width);
-    this.inner.style.transform = `translate3d(${ox / sx}px, ${oy / sy}px, 0) scale(${k / sx}, ${k / sy})`;
+    const k = (iw * z) / this.innerW;
+    return [
+      `translate3d(${B.x}px, ${B.y}px, 0) scale(${sx}, ${sy})`,
+      `translate3d(${ox / sx}px, ${oy / sy}px, 0) scale(${k / sx}, ${k / sy})`,
+    ];
+  }
+  render(B: Box, z = 1) {
+    const [o, i] = this.transforms(B, z);
+    this.el.style.transform = o;
+    this.inner.style.transform = i;
   }
 
   /** A sharper file under the same crop; it fades in once decoded. */
@@ -137,7 +153,7 @@ class Photo {
     hi.style.opacity = fade ? '0' : '1';
     this.hi = hi;
     this.inner.append(hi);
-    if (fade) gsap.to(hi, { opacity: 1, duration: 0.2, ease: 'none' });
+    if (fade) hi.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: 'linear', fill: 'forwards' });
   }
 
   mount() {
@@ -196,17 +212,26 @@ function measureHero(): Box {
 /* ---------- The flight ---------- */
 
 type Kind = 'open' | 'return';
+/** Compositor animations: the photograph keeps moving while the page underneath is being built. */
+type Anim = Animation;
+const SAMPLES = 48; // keyframes per movement: the compositor interpolates linearly between them
+const fadeIn = (el: Element, ms: number, delay = 0, easing = 'cubic-bezier(0.25, 0.46, 0.45, 0.94)') =>
+  el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ms, delay, easing, fill: 'backwards' });
+
 class Flight {
   kind: Kind;
   slug: string;
   path: string;
   photo: Photo;
-  tl = gsap.timeline({ paused: true });
   start!: Box;
   target!: Box; // current destination of the movement
   blend: { from: Box; to: Box; p0: number } | null = null;
   z0 = 1;
-  p = { t: 0 };
+  t0 = 0; // when the movement began (performance.now)
+  dur = 0; // its length in ms
+  moving: Anim[] = []; // the photograph's two transforms, on the compositor
+  arrive: (() => void) | null = null;
+  remembered = false; // the return target came from the moment of the click, not a fresh measurement
   alive = true;
   swapped = false;
   arrived = false;
@@ -214,7 +239,7 @@ class Flight {
   returning = false;
   keyboard = false;
   restore: Array<() => void> = []; // undoes everything this flight changed on the current page
-  extras: gsap.core.Animation[] = [];
+  extras: Array<{ cancel?: () => void; kill?: () => void }> = [];
 
   constructor(kind: Kind, slug: string, path: string, photo: Photo) {
     this.kind = kind;
@@ -223,23 +248,66 @@ class Flight {
     this.photo = photo;
   }
 
-  /** Destination at progress t, blending smoothly to a corrected target when one arrives. */
-  targetAt(t: number): Box {
+  /** Destination at eased progress e, blending smoothly to a corrected target when one arrives. */
+  targetAt(e: number): Box {
     if (!this.blend) return this.target;
     const { from, to, p0 } = this.blend;
-    return mix(from, to, smooth((t - p0) / Math.max(0.0001, 1 - p0)));
+    return mix(from, to, smooth((e - p0) / Math.max(0.0001, 1 - p0)));
+  }
+  /** Linear time progress of the movement, 0 to 1. */
+  progress(now = performance.now()) {
+    return this.dur ? Math.min(1, Math.max(0, (now - this.t0) / this.dur)) : 0;
+  }
+  /** Where the photograph is at a moment, computed (no layout read). */
+  boxAt(now = performance.now()): Box {
+    const e = FLIGHT_EASE(this.progress(now));
+    return mix(this.start, this.targetAt(e), e);
+  }
+  /** Starts the movement to the target over `seconds`, with the flight's one ease. */
+  fly(seconds: number, onArrive: () => void) {
+    this.t0 = performance.now();
+    this.dur = seconds * 1000;
+    this.arrive = onArrive;
+    this.build(0);
+  }
+  /** (Re)builds the compositor animations from linear progress `from` to the end of the movement. */
+  build(from: number) {
+    this.moving.forEach((a) => a.cancel());
+    const outer: Keyframe[] = [], inner: Keyframe[] = [];
+    const n = Math.max(6, Math.round(SAMPLES * (1 - from)));
+    for (let i = 0; i <= n; i++) {
+      const s = from + ((1 - from) * i) / n;
+      const e = FLIGHT_EASE(s);
+      const [o, inn] = this.photo.transforms(mix(this.start, this.targetAt(e), e), lerp(this.z0, 1, e));
+      outer.push({ transform: o, offset: i / n });
+      inner.push({ transform: inn, offset: i / n });
+    }
+    const remaining = Math.max(16, this.dur * (1 - from));
+    const opts: KeyframeAnimationOptions = { duration: remaining, easing: 'linear', fill: 'forwards' };
+    const a = this.photo.el.animate(outer, opts);
+    const b = this.photo.inner.animate(inner, opts);
+    this.moving = [a, b];
+    a.onfinish = () => {
+      if (!this.alive || this.moving[0] !== a) return;
+      // Hold the end state in the element's own style, then let the animations go.
+      this.photo.render(this.target, 1);
+      this.arrived = true;
+      const go = this.arrive;
+      this.arrive = null;
+      go?.();
+    };
   }
   retarget(to: Box) {
-    const now = this.targetAt(this.p.t);
+    const lin = this.progress();
+    const e = FLIGHT_EASE(lin);
+    const now = this.targetAt(e);
     if (same(now, to)) return;
-    this.blend = { from: now, to, p0: this.p.t };
+    this.blend = { from: now, to, p0: e };
     this.target = to;
+    if (lin < 1 && this.moving.length) this.build(lin);
+    else this.photo.render(to, 1);
   }
-  frame() {
-    const t = this.p.t;
-    this.photo.render(mix(this.start, this.targetAt(t), t), lerp(this.z0, 1, t));
-  }
-  track<T extends gsap.core.Animation>(a: T): T {
+  track<T extends { cancel?: () => void; kill?: () => void }>(a: T): T {
     this.extras.push(a);
     return a;
   }
@@ -247,8 +315,8 @@ class Flight {
   abort() {
     if (!this.alive) return;
     this.alive = false;
-    this.tl.kill();
-    this.extras.forEach((a) => a.kill());
+    this.moving.forEach((a) => a.cancel());
+    this.extras.forEach((a) => (a.cancel ? a.cancel() : a.kill?.()));
     this.photo.remove();
     this.restore.forEach((f) => f());
     document.documentElement.removeAttribute('data-window-flight');
@@ -265,10 +333,38 @@ class Flight {
 let flight: Flight | null = null;
 const end = () => { flight?.finish(); flight = null; };
 const abort = () => { flight?.abort(); flight = null; };
-
-/** Inline styles a flight sets on page elements, cleared if it is interrupted. */
-function clearLater(f: Flight, els: Element[], props = 'opacity,transform,visibility') {
-  f.restore.push(() => gsap.set(els, { clearProps: props }));
+/** Runs after the browser has laid out and painted the current state: reads then cost no extra layout. */
+const afterLayout = (fn: () => void) => requestAnimationFrame(() => requestAnimationFrame(fn));
+/**
+ * The next navigation runs without the browser's view transition. A view transition stops all drawing
+ * while the page is swapped and snapshotted, the photograph included (57 ms at normal speed, 212 ms at
+ * 4x CPU in Chrome); without it the swap is an ordinary task and the compositor keeps the photograph
+ * moving through it. The flight runs its own cross-fade instead. Other navigations are unaffected.
+ */
+function withoutViewTransition() {
+  const d = document as Document & { startViewTransition?: unknown };
+  if (typeof d.startViewTransition !== 'function') return;
+  d.startViewTransition = (arg?: (() => unknown) | { update?: () => unknown }) => {
+    const update = typeof arg === 'function' ? arg : arg?.update;
+    const done = Promise.resolve().then(() => update?.());
+    done.catch(() => {});
+    return { updateCallbackDone: done, ready: done, finished: done, skipTransition() {}, types: new Set<string>() };
+  };
+  const restore = () => { delete (d as { startViewTransition?: unknown }).startViewTransition; };
+  document.addEventListener('astro:after-swap', restore, { once: true });
+  window.setTimeout(restore, 5000);
+}
+/** The page being left fades to bare paper before the swap, so it never disappears at full strength. */
+function fadeOutgoing(f: Flight, ms: number) {
+  for (const el of document.querySelectorAll('main, .site-footer')) {
+    f.track(el.animate([{ opacity: 0 }], { duration: ms, easing: 'cubic-bezier(0.4, 0, 0.2, 1)', fill: 'forwards' }));
+  }
+}
+/** The photograph dissolves where it is (its copy is in place beneath, or it has nowhere to land). */
+function dissolve(f: Flight, ms: number, then: () => void) {
+  const a = f.photo.el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms, easing: 'linear', fill: 'forwards' });
+  a.onfinish = then;
+  f.track(a);
 }
 
 /* ---------- Forward ---------- */
@@ -313,24 +409,17 @@ async function open(link: HTMLAnchorElement, keyboard: boolean) {
   photo.mount();
   item.classList.add('is-away');
   pic.classList.remove('is-lifting');
-  f.track(gsap.fromTo(photo.lift, { opacity: 0.9 }, { opacity: 0, duration: 0.3, ease: 'power1.out' }));
+  f.track(photo.lift.animate([{ opacity: 0.9 }, { opacity: 0 }], { duration: 300, easing: 'ease-out', fill: 'forwards' }));
 
   // 4. The wall stays as quiet context; its words step back first.
   const others = [...document.querySelectorAll('[data-wall-item]')].filter((el) => el !== item);
   const words = [...document.querySelectorAll('.wall__copy > *, .wall__head > *, .wall__more')];
-  clearLater(f, [...others, ...words], 'opacity');
-  f.track(gsap.to(others, { opacity: 0.4, duration: 0.3, ease: 'power1.out' }));
-  f.track(gsap.to(words, { opacity: 0, duration: 0.2, ease: 'power1.out' }));
-
-  // 5. One movement, one ease. Words and the rest of the page are scheduled when the page arrives.
-  performance.mark('window:fly');
-  f.tl.to(f.p, { t: 1, duration: TRAVEL, ease: FLIGHT_EASE, onUpdate: () => f.frame() }, 0);
-  f.tl.call(() => { f.arrived = true; if (f.swapped) land(f); }, [], TRAVEL);
-  f.tl.play();
+  others.forEach((el) => f.track(el.animate([{ opacity: 0.4 }], { duration: 300, easing: 'ease-out', fill: 'forwards' })));
+  words.forEach((el) => f.track(el.animate([{ opacity: 0 }], { duration: 200, easing: 'ease-out', fill: 'forwards' })));
 
   // Scrolling or resizing mid-flight moves the hero; follow it without a jump.
   const follow = () => {
-    if (!f.alive || !f.swapped) return;
+    if (!f.alive || !f.swapped || f.arrived) return;
     const hero = document.querySelector(`[data-hero-pic="${f.slug}"]`);
     if (hero) f.retarget(boxOf(hero));
   };
@@ -338,8 +427,13 @@ async function open(link: HTMLAnchorElement, keyboard: boolean) {
   window.addEventListener('scroll', follow, { passive: true });
   window.addEventListener('resize', follow);
   f.restore.push(unfollow);
-  f.tl.call(unfollow, [], TRAVEL + 0.01);
 
+  // 5. One movement, one ease, on the compositor. Words and the rest of the page arrive with the page.
+  performance.mark('window:fly');
+  f.fly(TRAVEL, () => { unfollow(); if (f.swapped) land(f); });
+  fadeOutgoing(f, 180);
+
+  withoutViewTransition();
   navigate(link.href);
 }
 
@@ -352,23 +446,24 @@ function arriveOpen(f: Flight) {
   const heroImg = heroPic?.querySelector<HTMLImageElement>('img');
   const text = [...document.querySelectorAll('.dest-words > *')];
   const rest = [...document.querySelectorAll('.dest-hero__window .window__label, .dest-trip, .dest-main > :not(.dest-words), .site-footer')];
-  clearLater(f, [...text, ...rest, ...(heroImg ? [heroImg] : [])]);
   f.restore.push(() => document.documentElement.classList.remove('is-window-landing'));
-  if (!heroPic || !heroImg) {
-    f.track(gsap.to(f.photo.el, { opacity: 0, duration: 0.25, onComplete: end }));
-    return;
-  }
+  if (!heroPic || !heroImg) return void dissolve(f, 250, end);
   heroImg.style.opacity = '0';
-  gsap.set(text, { opacity: 0, y: 12 });
-  gsap.set(rest, { opacity: 0 });
-  // The real hero, measured once; normally identical to the off-screen measurement.
-  f.retarget(boxOf(heroPic));
-  // Words begin in the latter part of the movement, or at once if the page arrived late.
-  const now = f.tl.time();
+  f.restore.push(() => { heroImg.style.opacity = ''; });
   // Words begin once the wall's cross-fade (0.34 s from the swap) is about three-quarters done, so the
   // two compositions never show at full strength together and the paper is never empty for long.
-  f.tl.to(text, { opacity: 1, y: 0, duration: 0.42, stagger: 0.06, ease: 'power2.out', clearProps: 'opacity,transform' }, Math.max(now + 0.16, TRAVEL * 0.3));
-  f.tl.to(rest, { opacity: 1, duration: 0.45, ease: 'none', clearProps: 'opacity' }, Math.max(now + 0.1, TRAVEL * 0.62));
+  // They run on the compositor from their first keyframe, so nothing here reads the new page's layout.
+  const at = (f.progress() * f.dur) / 1000;
+  const wordsIn = (Math.max(at + 0.16, TRAVEL * 0.3) - at) * 1000;
+  const restIn = (Math.max(at + 0.1, TRAVEL * 0.62) - at) * 1000;
+  text.forEach((el, i) => f.track(el.animate(
+    [{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'translateY(0)' }],
+    { duration: 420, delay: wordsIn + i * 60, easing: 'cubic-bezier(0.33, 1, 0.68, 1)', fill: 'backwards' },
+  )));
+  rest.forEach((el) => f.track(fadeIn(el, 450, restIn, 'linear')));
+  // The real hero, measured once the page has been laid out for its first frame; normally identical
+  // to the off-screen measurement, in which case nothing changes.
+  afterLayout(() => { if (f.alive && !f.arrived) f.retarget(boxOf(heroPic)); });
   if (f.arrived) land(f);
 }
 
@@ -376,6 +471,8 @@ function arriveOpen(f: Flight) {
 async function land(f: Flight) {
   if (!f.alive || f.landing) return;
   f.landing = true;
+  // The words keep arriving after the flight ends: they are no longer the flight's to cancel.
+  f.extras = [];
   document.documentElement.classList.remove('is-window-landing'); // the hero's rule and matte arrive
   const heroImg = document.querySelector<HTMLImageElement>(`[data-hero-pic="${f.slug}"] img`);
   if (heroImg) await decoded(heroImg, 3000);
@@ -384,29 +481,41 @@ async function land(f: Flight) {
   if (f.keyboard) document.querySelector<HTMLElement>('main')?.focus({ preventScroll: true });
   // The real hero is in place beneath; dissolve the copy rather than drop it in one frame, so the
   // last sub-pixel resampling difference between the two never shows as a flicker.
-  f.track(gsap.to(f.photo.el, { opacity: 0, duration: 0.16, ease: 'none', onComplete: () => { if (flight === f) end(); } }));
+  dissolve(f, 160, () => { if (flight === f) end(); });
 }
 
 /* ---------- Back ---------- */
 
 function leaveForReturn(heroPic: HTMLElement, heroImg: HTMLImageElement) {
   const box = boxOf(heroPic);
-  if (!(box.y + box.h > 60 && box.y < innerHeight)) return; // hero scrolled away: plain return
-  const photo = new Photo(heroImg.currentSrc || heroImg.src, ratioOf(heroImg), focalOf(heroImg), box);
-  photo.render(box);
+  if (box.w <= 0 || box.y >= innerHeight) return;
+  // A hero scrolled up out of view (phones) still returns: it comes back in from the top edge,
+  // the way it left, rather than from thousands of pixels above.
+  const from = box.y + box.h > 0 ? box : { ...box, y: -box.h };
+  const photo = new Photo(heroImg.currentSrc || heroImg.src, ratioOf(heroImg), focalOf(heroImg), from);
+  photo.render(from);
   photo.mount();
   heroImg.style.visibility = 'hidden';
   const f = new Flight('return', heroPic.dataset.heroPic!, '/', photo);
-  f.start = box;
-  f.target = box;
+  f.start = from;
+  f.target = from;
   f.restore.push(() => { heroImg.style.visibility = ''; });
   flight = f;
 }
 
+function hidePage(f: Flight, page: HTMLElement[]) {
+  page.forEach((el) => { el.style.opacity = '0'; });
+  f.restore.push(() => page.forEach((el) => { el.style.opacity = ''; }));
+}
+function showPage(f: Flight, page: HTMLElement[], ms: number, delay = 0) {
+  page.forEach((el) => { el.style.opacity = ''; f.track(fadeIn(el, ms, delay)); });
+}
+const pageParts = () => [...document.querySelectorAll<HTMLElement>('main, .site-footer')];
+
 function arriveReturn(f: Flight) {
   f.swapped = true;
   document.documentElement.setAttribute('data-window-flight', 'return');
-  const page = [...document.querySelectorAll('main, .site-footer')];
+  const page = pageParts();
   let info: ReturnInfo | null = null;
   try { info = JSON.parse(sessionStorage.getItem(RETURN_KEY) || 'null'); } catch {}
   // The window's rectangle is known exactly when the viewport and the restored scroll match the moment
@@ -416,42 +525,44 @@ function arriveReturn(f: Flight) {
     // Wall at rest: the CSS wall already is the final picture. Show it now; build the wall after landing.
     document.documentElement.dataset.wallDefer = '1';
     f.restore.push(() => document.dispatchEvent(new CustomEvent('window:returned')));
+    f.remembered = true;
     beginReturn(f, info!.box, true);
     return;
   }
   // Otherwise the homepage appears once its scroll and carousel offset are restored (wall:ready).
-  gsap.set(page, { opacity: 0 });
-  clearLater(f, page, 'opacity');
-  if (known) beginReturn(f, info!.box, false);
+  hidePage(f, page);
+  if (known) { f.remembered = true; beginReturn(f, info!.box, false); }
   // If the wall never reports ready, return anyway rather than hang.
   else f.track(gsap.delayedCall(0.6, () => f.alive && returnHome(f)));
 }
 
-type Held = { el: Element; box: Box; out: boolean };
+type Held = { el: HTMLElement; box: Box | null; out: boolean };
 const heldWords = new WeakMap<Flight, Held[]>();
 
-/** Words the photograph will pass over stay hidden until it has cleared them. */
+/** Words the photograph will pass over stay hidden until it has cleared them. Their boxes are read in
+ *  the first frame after layout, so holding them costs no layout of its own. */
 function holdWords(f: Flight) {
-  const words = [...document.querySelectorAll('.wall__copy > *, .wall__head > *')]
-    .map((el) => ({ el, box: boxOf(el), out: false }))
-    .filter((w) => w.box.w > 0 && w.box.h > 0);
-  words.forEach((w) => gsap.set(w.el, { opacity: 0 }));
-  clearLater(f, words.map((w) => w.el), 'opacity');
+  const words: Held[] = [...document.querySelectorAll<HTMLElement>('.wall__copy > *, .wall__head > *')].map((el) => ({ el, box: null, out: false }));
+  words.forEach((w) => { w.el.style.opacity = '0'; });
+  f.restore.push(() => words.forEach((w) => { w.el.style.opacity = ''; }));
   heldWords.set(f, words);
+  afterLayout(() => { if (f.alive) words.forEach((w) => { const b = boxOf(w.el); w.box = b.w > 0 && b.h > 0 ? b : null; if (!w.box) release(f, w); }); });
+}
+function release(f: Flight, w: Held, ms = 300) {
+  if (w.out) return;
+  w.out = true;
+  w.el.style.opacity = '';
+  f.track(fadeIn(w.el, ms));
 }
 function releaseCleared(f: Flight, now: Box) {
-  for (const w of heldWords.get(f) ?? []) {
-    if (w.out || hits(now, w.box, 10)) continue;
-    w.out = true;
-    f.track(gsap.to(w.el, { opacity: 1, duration: 0.3, ease: 'power1.out', clearProps: 'opacity' }));
-  }
+  for (const w of heldWords.get(f) ?? []) if (!w.out && w.box && !hits(now, w.box, 10)) release(f, w);
 }
 
 /** The return movement, started as soon as the window's rectangle is known. */
 function beginReturn(f: Flight, target: Box, revealNow: boolean) {
   if (!f.alive || f.returning) return;
   f.returning = true;
-  const page = [...document.querySelectorAll('main, .site-footer')];
+  const page = pageParts();
   const item = document.querySelector<HTMLElement>(`[data-wall-item][data-slug="${f.slug}"]`);
   if (!item) return void fadeOut(f, page);
   item.classList.add('is-away');
@@ -459,51 +570,54 @@ function beginReturn(f: Flight, target: Box, revealNow: boolean) {
   if (revealNow) {
     holdWords(f);
     // The destination's cross-fade lasts 0.26 s; the wall comes in as it goes, not over it.
-    f.track(gsap.fromTo(page, { opacity: 0 }, { opacity: 1, duration: 0.3, delay: 0.12, ease: 'power1.out', clearProps: 'opacity' }));
+    showPage(f, page, 300, 120);
   }
   performance.mark('window:return');
   f.target = target;
-  f.p.t = 0;
-  f.tl.to(f.p, {
-    t: 1, duration: RETURN, ease: FLIGHT_EASE,
-    onUpdate: () => { f.frame(); releaseCleared(f, mix(f.start, f.targetAt(f.p.t), f.p.t)); },
-  }, 0);
-  f.tl.call(async () => {
+  f.fly(RETURN, async () => {
     const cardImg = item.querySelector<HTMLImageElement>('.wall__pic img');
     if (cardImg) await decoded(cardImg, 1500);
     if (!f.alive) return;
     item.classList.remove('is-away');
-    for (const w of heldWords.get(f) ?? []) if (!w.out) gsap.to(w.el, { opacity: 1, duration: 0.25, clearProps: 'opacity' });
-    f.track(gsap.to(f.photo.el, {
-      opacity: 0, duration: 0.16, ease: 'none',
-      onComplete: () => { if (flight === f) end(); document.dispatchEvent(new CustomEvent('window:returned')); },
-    }));
-  }, [], RETURN);
-  f.tl.play();
+    for (const w of heldWords.get(f) ?? []) release(f, w, 250);
+    f.extras = [];
+    dissolve(f, 160, () => { if (flight === f) end(); document.dispatchEvent(new CustomEvent('window:returned')); });
+  });
+  // Words the photograph has passed are released as it goes, from its computed position.
+  const watch = () => {
+    if (!f.alive || f.arrived) return;
+    releaseCleared(f, f.boxAt());
+    requestAnimationFrame(watch);
+  };
+  requestAnimationFrame(watch);
 }
 
-/** The homepage has restored scroll and carousel offset: correct the target if needed and show it. */
+/** The homepage has restored its scroll and carousel offset. The wall applies that state on its next
+ *  frame, so anything measured is read after layout; a remembered target is already exact. */
 function wallReady(f: Flight) {
-  if (!f.returning) return returnHome(f);
-  const pic = document.querySelector(`[data-wall-item][data-slug="${f.slug}"] .wall__pic`);
-  if (pic) f.retarget(boxOf(pic));
+  if (!f.returning) return void afterLayout(() => returnHome(f));
   if (!heldWords.has(f)) {
     holdWords(f);
-    const page = [...document.querySelectorAll('main, .site-footer')];
-    f.track(gsap.to(page, { opacity: 1, duration: 0.3, ease: 'power1.out', clearProps: 'opacity' }));
+    showPage(f, pageParts(), 300);
   }
+  if (f.remembered) return;
+  afterLayout(() => {
+    if (!f.alive || f.arrived) return;
+    const pic = document.querySelector(`[data-wall-item][data-slug="${f.slug}"] .wall__pic`);
+    if (pic) f.retarget(boxOf(pic));
+  });
 }
 
-function fadeOut(f: Flight, page: Element[]) {
+function fadeOut(f: Flight, page: HTMLElement[]) {
   // Restrained fallback: the photograph fades where it is while the homepage returns.
-  f.track(gsap.to(page, { opacity: 1, duration: 0.36, ease: 'power1.out', clearProps: 'opacity' }));
-  f.track(gsap.to(f.photo.el, { opacity: 0, duration: 0.3, ease: 'power1.out', onComplete: end }));
+  showPage(f, page, 360);
+  dissolve(f, 300, end);
 }
 
 /** Without a remembered rectangle: find the window after the homepage is ready, or fade. */
 function returnHome(f: Flight) {
   if (!f.alive || f.returning) return;
-  const page = [...document.querySelectorAll('main, .site-footer')];
+  const page = pageParts();
   const item = document.querySelector<HTMLElement>(`[data-wall-item][data-slug="${f.slug}"]`);
   const pic = item?.querySelector<HTMLElement>('.wall__pic');
   const card = pic ? boxOf(pic) : null;
@@ -541,7 +655,10 @@ function onPrepare(e: Event) {
   if (flight || reduce() || ev.navigationType !== 'traverse' || ev.to.pathname !== '/') return;
   const heroPic = document.querySelector<HTMLElement>('[data-hero-pic]');
   const heroImg = heroPic?.querySelector<HTMLImageElement>('img');
-  if (heroPic && heroImg && heroImg.complete && heroImg.naturalWidth) leaveForReturn(heroPic, heroImg);
+  if (heroPic && heroImg && heroImg.complete && heroImg.naturalWidth) {
+    leaveForReturn(heroPic, heroImg);
+    if (flight) { withoutViewTransition(); fadeOutgoing(flight, 160); }
+  }
 }
 
 function onAfterSwap() {
