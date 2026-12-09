@@ -5,7 +5,7 @@ import { getEnquiry, updateEnquiry, STATUSES, type Status } from '../../lib/admi
 import { when, answerLines, travellers } from '../../lib/admin-format';
 
 const who = await admin(Astro.request, Astro.url);
-if (!who) return Astro.rewrite('/404');
+if (!who) return Astro.redirect(`/admin/login?next=${encodeURIComponent(Astro.url.pathname + Astro.url.search)}`, 303);
 const ref = (Astro.params.ref ?? '').toUpperCase();
 if (!/^VT-\d{6}-[A-Z0-9]{4}$/.test(ref)) return Astro.rewrite('/404');
 
@@ -23,7 +23,7 @@ const e = await getEnquiry(ref);
 if (!e) return Astro.rewrite('/404');
 const groups = answerLines(e);
 ---
-<Admin title={e.reference} who={who.email}>
+<Admin title={e.reference} who={who.email} signOut={who.via === 'password'}>
   <p class="adm__back"><a href="/admin">All enquiries</a></p>
   <header class="adm__head adm__head--one">
     <h1>{e.name}</h1>

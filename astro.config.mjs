@@ -23,11 +23,15 @@ export default defineConfig({
       // application's audience tag. Without both, /admin answers 404.
       ACCESS_TEAM_DOMAIN: envField.string({ context: 'server', access: 'secret', optional: true }),
       ACCESS_AUD: envField.string({ context: 'server', access: 'secret', optional: true }),
+      // Password sign-in for /admin (/admin/login). At least 16 characters, or /admin stays closed.
+      ADMIN_PASSWORD: envField.string({ context: 'server', access: 'secret', optional: true }),
       // Local development only: lets /admin open on localhost without Cloudflare Access.
       ADMIN_LOCAL: envField.boolean({ context: 'server', access: 'secret', optional: true, default: false }),
     },
   },
   vite: {
     build: { minify: true },
+    // Temporary: the Cloudflare Quick Tunnel hostname for design review. Remove when the review ends.
+    server: { allowedHosts: ['seventh-connecticut-tech-tumor.trycloudflare.com'] },
   },
 });

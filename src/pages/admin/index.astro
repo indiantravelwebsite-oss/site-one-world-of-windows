@@ -5,11 +5,11 @@ import { listEnquiries, adminConfigured, STATUSES, type Status } from '../../lib
 import { when, travellers, datesShort } from '../../lib/admin-format';
 
 const who = await admin(Astro.request, Astro.url);
-if (!who) return Astro.rewrite('/404');
+if (!who) return Astro.redirect(`/admin/login?next=${encodeURIComponent(Astro.url.pathname + Astro.url.search)}`, 303);
 const filter = STATUSES.includes(Astro.url.searchParams.get('status') as Status) ? (Astro.url.searchParams.get('status') as Status) : undefined;
 const rows = await listEnquiries(filter);
 ---
-<Admin title="Enquiries" who={who.email}>
+<Admin title="Enquiries" who={who.email} signOut={who.via === 'password'}>
   <header class="adm__head">
     <h1>Enquiries</h1>
     <nav class="adm__filters" aria-label="Filter by status">

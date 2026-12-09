@@ -417,3 +417,15 @@
 - Why: a second public copy of the site would sit outside the redirect and the rate-limit rule
 - Rejected: keeping it for previews
 - Rests on: wrangler.jsonc
+
+## 2026-12-09 · /admin opens with one password set as a Worker secret, not Cloudflare Access
+- Decided by: the designer chose "No card: site password" on 2026-12-09
+- Why: Cloudflare's Zero Trust Free plan asks for a card before it starts
+- Rejected: Cloudflare Access with one-time email codes (kept in the code for later); a login per person, which needs an email service
+- Rests on: src/lib/admin-session.ts; tests/unit/admin-session.test.mjs
+
+## 2026-12-09 · The admin password must be 16 characters or more, and sign-in attempts share the enquiry rate limit
+- Decided by: Claude (default)
+- Why: one shared password is the only lock; length and 5 attempts per 10 seconds per address make guessing impractical
+- Rejected: a shorter minimum; a lockout after failed attempts, which anyone could trigger to keep the planners out
+- Rests on: Security rule "Enquiry sends and admin sign-in"

@@ -6,8 +6,8 @@ import '../styles/global.css';
 import '../styles/admin.css';
 import WindowMark from '../components/WindowMark.astro';
 import { BRAND } from '../config/brand';
-interface Props { title: string; who: string }
-const { title, who } = Astro.props;
+interface Props { title: string; who?: string; signOut?: boolean }
+const { title, who, signOut = false } = Astro.props;
 Astro.response.headers.set('Cache-Control', 'no-store');
 Astro.response.headers.set('X-Robots-Tag', 'noindex, nofollow');
 ---
@@ -23,7 +23,12 @@ Astro.response.headers.set('X-Robots-Tag', 'noindex, nofollow');
   <body class="adm">
     <header class="adm__bar">
       <a class="adm__brand" href="/admin"><WindowMark /><span>{BRAND.name}</span><span class="adm__section">Enquiries</span></a>
-      <p class="adm__who">{who}</p>
+      {who && (
+        <div class="adm__who">
+          <span>{who}</span>
+          {signOut && <form method="post" action="/admin/logout"><button type="submit" class="adm__link">Sign out</button></form>}
+        </div>
+      )}
     </header>
     <main class="adm__main"><slot /></main>
   </body>

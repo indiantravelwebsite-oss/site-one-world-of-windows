@@ -1,0 +1,45 @@
+---
+import Admin from '../../layouts/Admin.astro';
+import { ADMIN_PASSWORD } from 'astro:env/server';
+import { admin } from '../../lib/access';
+import { usable, passwordMatches, issue, cookieHeader } from '../../lib/admin-session';
+
+// Only same-site admin paths may be returned to after signing in.
+const raw = Astro.url.searchParams.get('next') ?? '/admin';
+const next = /^\/admin(\/[A-Za-z0-9-]*)?(\?[A-Za-z0-9=&_-]*)?$/.test(raw) && !raw.startsWith('/admin/log') ? raw : '/admin';
+const ready = usable(ADMIN_PASSWORD);
+let failed = false;
+
+if (Astro.request.method === 'POST') {
+  const origin = Astro.request.headers.get('origin');
+  if (!origin || new URL(origin).host !== Astro.url.host) return new Response('Forbidden', { status: 403 });
+  const form = await Astro.request.formData();
+  const given = String(form.get('password') ?? '');
+  if (ready && (await passwordMatches(given, ADMIN_PASSWORD))) {
+    return new Response(null, { status: 303, headers: { Location: next, 'Set-Cookie': cookieHeader(await issue(ADMIN_PASSWORD!)) } });
+  }
+  // A wrong guess costs a moment; Cloudflare's rate limit on this path does the rest.
+  await new Promise((r) => setTimeout(r, 750));
+  failed = true;
+  Astro.response.status = 401;
+} else if (await admin(Astro.request, Astro.url)) {
+  return Astro.redirect(next, 303);
+}
+---
+<Admin title="Sign in">
+  <section class="adm__login">
+    <h1>Enquiries</h1>
+    {ready ? (
+      <form method="post" class="adm__form adm__login-form">
+        <label class="adm__notes" for="pw">Admin password
+          <input id="pw" name="password" type="password" autocomplete="current-password" required autofocus aria-describedby={failed ? 'pw-msg' : undefined} aria-invalid={failed ? 'true' : undefined} />
+        </label>
+        {failed && <p id="pw-msg" class="adm__msg adm__msg--bad" role="alert">That password is not right. Check it and try again.</p>}
+        <button class="btn" type="submit">Sign in</button>
+        <p class="adm__small">You stay signed in on this device for 12 hours.</p>
+      </form>
+    ) : (
+      <p class="adm__empty">Admin sign-in is not set up yet.</p>
+    )}
+  </section>
+</Admin>

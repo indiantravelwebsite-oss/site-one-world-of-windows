@@ -41,3 +41,10 @@
 .adm__notes textarea { font: inherit; font-size: max(16px, var(--step--1)); padding: 0.6rem; border: 1px solid var(--rule); background: var(--paper); color: var(--ink); resize: vertical; }
 .adm__msg { font-size: var(--step--1); }
 .adm__msg--bad { color: var(--error); }
+.adm__who { display: flex; align-items: center; gap: 1rem; }
+.adm__who form { margin: 0; }
+.adm__link { font: inherit; color: var(--ink); background: none; border: 0; padding: 0.5rem 0; min-height: 2.5rem; text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; }
+.adm__login { max-width: 26rem; margin: var(--space-5) auto 0; display: grid; gap: var(--space-3); }
+.adm__login h1 { font-size: var(--step-3); }
+.adm__notes input { font: inherit; font-size: max(16px, var(--step-0)); min-height: 2.75rem; padding: 0 0.75rem; border: 1px solid var(--rule); background: var(--paper); color: var(--ink); }
+.adm__notes input[aria-invalid='true'] { border-color: var(--error); }

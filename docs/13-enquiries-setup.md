@@ -17,13 +17,13 @@
 | Mail | GoDaddy mail records kept, all DNS only: MX smtp.secureserver.net (0) and mailstore1.secureserver.net (10), SRV _autodiscover._tcp, TXT SPF, TXT _dmarc, CNAME email, CNAME _domainconnect. GoDaddy's two parking A records and the www CNAME deleted |
 | Site addresses | Worker `vectis-travel` on www.vectistravel.in and vectistravel.in (custom domains in `wrangler.jsonc`); workers.dev address off |
 | One address | Redirect rule "Bare domain to www": https://vectistravel.in/* → https://www.vectistravel.in/${1}, 301, query kept |
-| Rate limit at the edge | Security rule "Enquiry sends": POST /api/enquiry, 5 per 10 seconds per IP, block for 10 seconds. Checked: the 7th rapid send got 429, sends passed again after the block |
+| Rate limit at the edge | Security rule "Enquiry sends and admin sign-in": POST to /api/enquiry or /admin/login, 5 per 10 seconds per IP, block for 10 seconds. Checked on enquiries: the 7th rapid send got 429, sends passed again after the block |
+| Admin sign-in | /admin/login with one password (Worker secret `ADMIN_PASSWORD`, 16 characters or more, else /admin stays closed). A signed cookie keeps the browser in for 12 hours; changing the password signs everyone out. Signed-out visits to /admin go to the sign-in page. Checked locally: wrong password 401, forged origin 403, tampered cookie refused, sign-out clears the cookie; `tests/unit/admin-session.test.mjs` 15/15 |
 
 ## Left, in order
 
-1. **Zero Trust Free plan:** Cloudflare asks for a card and acceptance of its terms before the $0 plan starts (charges apply only beyond 50 users). The account owner does this at dash.cloudflare.com → Zero Trust → Get started → Zero Trust Free.
-2. **Cloudflare Access:** Access → Applications, self-hosted, covering www.vectistravel.in/admin; policy: emails equal to admin@vectistravel.in; login method: one-time PIN.
-3. **Worker secrets for Access:** `ACCESS_TEAM_DOMAIN` (the team's cloudflareaccess.com domain) and `ACCESS_AUD` (the application's audience tag). Until both are set, /admin answers 404.
+1. **Admin password:** Cloudflare dashboard → Workers & Pages → vectis-travel → Settings → Variables and Secrets → Add → type Secret, name `ADMIN_PASSWORD`, value at least 16 characters → Deploy. Until then /admin/login says sign-in is not set up.
+2. **Later, optional: Cloudflare Access.** Once the Zero Trust Free plan is active (it asks for a card), Access can sit in front of /admin with one-time email codes for admin@vectistravel.in; set `ACCESS_TEAM_DOMAIN` and `ACCESS_AUD`. The password sign-in keeps working alongside it until `ADMIN_PASSWORD` is deleted.
 
 ## Open questions
 
